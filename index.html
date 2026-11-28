@@ -771,7 +771,26 @@ function resetNote(){
   pendingFile = null; saving = false; var pv = $('preview'); if (pv.src) URL.revokeObjectURL(pv.src); pv.removeAttribute('src'); pv.hidden = true;
   $('pick').textContent = 'בחירת תמונה'; $('busy').hidden = true; updateSaveButton();
 }
+/* a simple word filter: blocks rude words in the forms before anything is sent. Words with an innocent meaning (cup, under) are left out on purpose. */
+var BAD_WORDS = ('זין זיון זיונים לזיין מזדיין מזדיינת תזדיין תזדייני זונה זונות שרמוטה שרמוטות שרמוט כוסית כוסיות כוסאמק כוסעמק כוסאומו מניאק מניאקית חרא חארה ' +
+  'סקס סקסי פורנו פורנוגרפיה עירום עירומה עירומים פין פינים ציצים ציצי ציצקעס דגדגן פות פוסי אונס לאנוס קקי פיפי תחתונים חזייה ' +
+  'fuck fucking fucker shit bitch sex sexy porn nude naked nudity dick cock pussy boobs tits ass asshole penis vagina rape nsfw').split(' ');
+var BAD_SET = {}; BAD_WORDS.forEach(function(w){ BAD_SET[w] = 1; });
+function hasBadWords(){
+  for (var i = 0; i < arguments.length; i++){
+    var words = String(arguments[i] || '').toLowerCase().split(/[^a-zא-ת]+/);
+    for (var j = 0; j < words.length; j++){
+      var w = words[j]; if (!w) continue;
+      if (BAD_SET[w]) return true;
+      // Hebrew prefixes: ו ה ש ב ל מ כ (up to two letters)
+      var k = 0; while (k < 2 && w.length - k > 2 && 'והשבלמכ'.indexOf(w.charAt(k)) >= 0){ k++; if (BAD_SET[w.slice(k)]) return true; }
+    }
+  }
+  return false;
+}
+var BAD_MSG = 'יש כאן מילה שלא מתאימה למנהרת הזמן. נסחו מחדש, בבקשה.';
 function saveSpace(){
+  if (hasBadWords($('spaceTitle').value, $('creatorName').value, $('spaceYear').value, $('spaceDescIn').value)){ showError(BAD_MSG); return; }
   var title = $('spaceTitle').value.trim().slice(0, 40);
   if (!title){ showError('כתבו שם למרחב. השם יופיע על האריח ובתוך המרחב.'); try { $('spaceTitle').focus(); } catch(e){} return; }
   var creator = $('creatorName').value.trim().slice(0, 30);
@@ -983,6 +1002,7 @@ function bindUI(){
   $('loaderPrompt').addEventListener('click', function(){ fromLoader = true; $('loader').classList.add('prompting'); $('panel').style.zIndex = 30; $('panel').hidden = false; $('openPromptForm').click(); });
   $('copyPrompt').addEventListener('click', function(){
     if (!$('pfPlace').value.trim()){ $('pfStatus').textContent = 'כתבו לאן ולאיזו תקופה.'; try { $('pfPlace').focus(); } catch(e){} return; }
+    if (hasBadWords($('pfPlace').value, $('pfAround').value, $('pfMood').value)){ $('pfStatus').textContent = BAD_MSG; $('pfFallback').hidden = true; return; }
     var text = buildPrompt(), st = $('pfStatus');
     var done = function(){ st.textContent = 'הפרומפט הועתק! הדביקו אותו ב-ChatGPT או ב-Gemini, ובחרו את יחס התמונה הרחב ביותר.'; $('pfFallback').hidden = true; };
     var fallback = function(){ var fb = $('pfFallback'); fb.value = text; fb.hidden = false; fb.focus(); fb.select(); st.textContent = 'ההעתקה האוטומטית לא עבדה. הטקסט מסומן: לחצו Ctrl+C.'; };
