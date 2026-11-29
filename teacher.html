@@ -106,7 +106,7 @@ function post(body){
 function say(t, bad){ var s = $('status'); s.textContent = t || ''; s.classList.toggle('err', !!bad); }
 function errText(r){
   var e = r && r.error;
-  if (e === 'too_many') return 'אפשר לפתוח עד 10 כיתות לכל מורה.';
+  if (e === 'too_many') return 'אפשר לפתוח עד 3 כיתות. אפשר לשנות שם לכיתה קיימת ולהשתמש בה שוב.';
   if (e === 'no_client_id') return 'ההתחברות עם גוגל עוד לא הוגדרה בסקריפט (GOOGLE_CLIENT_ID).';
   if (e === 'missing') return 'כתבו שם לכיתה.';
   if (e === 'unknown_action') return 'הסקריפט בגיליון עוד לא עודכן לגרסה עם כיתות.';
