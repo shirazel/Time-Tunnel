@@ -110,6 +110,12 @@ input[type=search]{font-family:var(--body);font-size:16px;padding:10px 18px;bord
 .filterCount{flex-basis:100%;margin:0;text-align:center;font-size:14px;color:var(--ink);text-shadow:0 1px 4px #000;pointer-events:none}
 .spaceMeta{margin:8px 0 0;font-family:var(--display);font-weight:700;font-size:clamp(14px,1.7vw,18px);color:var(--gold-hi);text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.8)}
 .spaceDesc{margin:6px auto 0;max-width:36em;font-size:clamp(14px,1.6vw,17px);line-height:1.45;color:var(--ink);text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.9);text-wrap:balance}
+.classTag{margin:2px 0 0;font-size:16px;font-weight:700;color:var(--gold-hi);text-shadow:0 1px 4px rgba(0,0,0,.9)}
+body.clean #spaceTop,body.clean #spaceBar,body.clean #tip{display:none!important}
+.showUI{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:12;width:48px;height:48px;border-radius:50%;border:1px solid rgba(232,185,74,.6);background:rgba(12,10,6,.55);color:var(--gold-hi);cursor:pointer;opacity:.6;display:grid;place-items:center;padding:0}
+.showUI:hover,.showUI:focus-visible{opacity:1}
+.showUI svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.showUI[hidden]{display:none}
 .pendingBadge{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#3a2200;background:var(--gold-hi);border-radius:999px;padding:4px 12px}
 #copyPrompt{align-self:center;min-width:200px}
 .pfFallback{direction:ltr;font-size:12px;min-height:90px}
@@ -164,6 +170,7 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
 
 <div class="top" id="top">
   <h1>מנהרת הזמן</h1>
+  <p class="classTag" id="classTag" hidden></p>
   <p class="sub" id="topSub">גררו כדי להסתכל סביב. בקצה ההיכל מחכה לכם דלת הזהב.</p>
 </div>
 <div class="top" id="spaceTop" hidden><p class="spaceTitle" id="spaceName"></p><p class="spaceMeta" id="spaceMeta" hidden></p><p class="spaceDesc" id="spaceDesc" hidden></p><p class="spaceBy" id="spaceBy" hidden></p><span class="pendingBadge" id="spacePending" hidden>בבדיקה. רק אתם רואים אותו כרגע.</span></div>
@@ -189,9 +196,11 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <button class="ghost" id="backTunnel" type="button">חזרה למנהרה</button>
   <button class="ghost" id="spin" type="button" aria-pressed="true">סיבוב אוטומטי</button>
   <button class="ghost" id="full" type="button">מסך מלא</button>
+  <button class="ghost" id="hideUI" type="button">הסתרת כפתורים</button>
   <button class="ghost warn" id="removeSpace" type="button" hidden>מחיקת האירוע שלי</button>
 </div>
 <div class="tip" id="tip" hidden></div>
+<button class="showUI" id="showUI" type="button" aria-label="הצגת הכפתורים" title="הצגת הכפתורים" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <div class="tileLabel" id="tileLabel" hidden></div>
 
 <div class="flash" id="flash"></div>
@@ -303,6 +312,14 @@ var shared = [], local = [], mine = [], current = null;
 var PERIODS = ['תנ"ך', 'בית שני וחז"ל', 'ימי הביניים', 'העת החדשה', 'ציונות והתיישבות', 'מדינת ישראל', 'היסטוריה כללית'];
 var query = '', periodSel = '', mineSig = '';
 var canShare = !!SCRIPT_URL, sharedLoaded = false, listSig = '';
+/* a class tunnel: opened with ?class=ID from the teacher's link. Its students see and add only the class's events. */
+var CLASS_ID = ''; try { CLASS_ID = (new URLSearchParams(location.search).get('class') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16); } catch(e){}
+var classLocked = false, classMissing = false;
+function applyClass(c){
+  classLocked = !!c.locked; var tag = $('classTag');
+  tag.textContent = [c.name, c.title].filter(Boolean).join(': '); tag.hidden = !tag.textContent;
+  $('addSpace').hidden = classLocked;
+}
 var tipTimer = null;
 var PANO_ROT = -Math.PI/2;          // puts the middle of a 2:1 image straight ahead
 var R = 3.25, TILE = 1.2, ROW_A = .217, SLOT = 2.0, FIRST_Z = -3.4;
@@ -637,6 +654,7 @@ function ensureCanvas(item){
 }
 function openTileAnim(t){
   if (state !== 'gallery') return;
+  if (t.userData.kind === 'plus' && classLocked){ tip('ההעלאות לכיתה הזו נעולות.', 5000); return; }
   // a door opens onto its room: fetch the room first, so the opening shows it
   var tu = t.userData;
   if (tu.kind === 'space' && tu.item && !tu.item.local && !tu.item.canvas){
@@ -702,8 +720,9 @@ function runAnim(dt){
 function closeOpenTile(){
   if (!openTile) return; var u = openTile.userData; u.pivot.rotation.y = 0; u.open = 0; u.glow.visible = false; u.rim.visible = true; if (u.halo){ u.halo.material.opacity = 0; u.halo.scale.set(TILE*1.8, TILE*1.8, 1); } if (u.hinge) u.hinge.rotation.x = 0; openTile = null;
 }
+function setClean(on){ document.body.classList.toggle('clean', !!on); $('showUI').hidden = !on; if (on) $('tip').hidden = true; else try { $('hideUI').focus(); } catch(e){} }
 function backToGallery(){
-  $('arrival').hidden = true;
+  setClean(false); $('arrival').hidden = true;
   $('altarBtn').hidden = true; $('toFrame').hidden = true; closeNote();
   closeOpenTile(); state = 'gallery'; $('panel').hidden = true; $('spaceTop').hidden = true; $('tip').hidden = true;
   var p = galleryPose || { z: 1.2, yaw: 0, pitch: 0 };
@@ -750,7 +769,7 @@ function showGate(){
   var rm = roomMesh.material; rm.opacity = 1; rm.transparent = false;
   yaw = tYaw = 0; pitch = tPitch = 0; resetNote();
   state = 'gate'; $('panel').hidden = false; $('note').hidden = true; noteOpen = false; showOnly('gateBar'); placeNote(); $('err').hidden = true; $('busy').hidden = true; $('spaceTop').hidden = true;
-  $('saveNote').textContent = canShare ? 'האירוע יופיע במנהרה לכולם אחרי אישור. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
+  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במנהרה של הכיתה אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
   flashTo(0, 900); setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60);
   tip('לחצו על "הכניסו מרחב". אפשר גם לגרור ולהסתובב בחדר.', 6000);
 }
@@ -813,7 +832,7 @@ function saveSpace(){
     if (!canShare){ var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles(); done(it, false); return; }
     busy.textContent = 'שולחים ובודקים את האירוע... זה לוקח כמה שניות';
     var send = c.width > 4096 ? shrink(c, 4096) : c, data = send.toDataURL('image/jpeg', .85).split(',')[1];
-    fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ title: title, creator: creator, period: period, year: year, desc: desc, data: data }) })
+    fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ title: title, creator: creator, period: period, year: year, desc: desc, data: data, cls: CLASS_ID }) })
       .then(function(r){ return r.json(); })
       .then(function(r){
         if (!r || !r.ok) throw r;
@@ -821,7 +840,8 @@ function saveSpace(){
         if (r.key) setKey(it.id, String(r.key));
         if (it.pending){ mine.unshift(it); mineSig = ''; } else { shared.unshift(it); listSig = ''; }
         rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.' : '');
-      }).catch(function(){
+      }).catch(function(r){
+        if (r && r.error === 'class_locked'){ saving = false; updateSaveButton(); busy.hidden = true; classLocked = true; $('addSpace').hidden = true; showError('ההעלאות לכיתה הזו נעולות.'); return; }
         var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles();
         done(it, false, 'השליחה נכשלה. האירוע נשמר רק אצלכם, עד שתסגרו את הדף.');
       });
@@ -865,7 +885,7 @@ function refreshMine(){
   postJSON({ action: 'mine', items: items }).then(function(r){
     if (!r || !r.ok || !Array.isArray(r.spaces)) return;
     var old = {}; mine.forEach(function(s){ old[s.id] = s; });
-    var next = r.spaces.map(function(s){ return toItem(s, old[String(s.id)]); });
+    var next = r.spaces.filter(function(s){ return String(s.cls || '') === CLASS_ID; }).map(function(s){ return toItem(s, old[String(s.id)]); });
     var sig = next.map(function(s){ return s.id + (s.rejected ? 'r' : s.pending ? 'p' : 'a'); }).join('|');
     if (sig === mineSig) return; mineSig = sig; mine = next;
     if (galleryScene && state !== 'toSpace') rebuildTiles();
@@ -874,8 +894,10 @@ function refreshMine(){
 function refreshShared(){
   if (!SCRIPT_URL) return;
   refreshMine();
-  getJSON(SCRIPT_URL + '?action=list').then(function(r){
+  getJSON(SCRIPT_URL + '?action=list' + (CLASS_ID ? '&class=' + CLASS_ID : '')).then(function(r){
+    if (r && r.error === 'no_class'){ if (!classMissing){ classMissing = true; tip('הכיתה הזו לא נמצאה. בדקו את הקישור עם המורה.', 9000); } return; }
     if (!r || !r.ok || !Array.isArray(r.spaces)) return;
+    if (r.cls) applyClass(r.cls);
     sharedLoaded = true;
     var old = {}; shared.forEach(function(s){ old[s.id] = s; });
     var next = r.spaces.map(function(s){ return toItem(s, old[String(s.id)]); });
@@ -963,6 +985,9 @@ function bindUI(){
   $('toFrame').addEventListener('click', function(){ tYaw = Math.round(tYaw/TAU)*TAU; tPitch = 0; });
   $('spin').addEventListener('click', function(){ setSpin(!autoSpin); });
   $('removeSpace').addEventListener('click', removeCurrent);
+  $('hideUI').addEventListener('click', function(){ setClean(true); });
+  $('showUI').addEventListener('click', function(){ setClean(false); });
+  window.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('clean')) setClean(false); });
   var full = $('full'); if (!document.documentElement.requestFullscreen) full.hidden = true;
   full.addEventListener('click', function(){ try { if (document.fullscreenElement) document.exitFullscreen(); else { var p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(function(){}); } } catch(e){} });
   document.addEventListener('fullscreenchange', function(){ full.textContent = document.fullscreenElement ? 'יציאה ממסך מלא' : 'מסך מלא'; });
