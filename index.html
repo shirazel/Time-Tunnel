@@ -166,7 +166,7 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <h1>מנהרת הזמן</h1>
   <p class="sub" id="topSub">גררו כדי להסתכל סביב. בקצה ההיכל מחכה לכם דלת הזהב.</p>
 </div>
-<div class="top" id="spaceTop" hidden><p class="spaceTitle" id="spaceName"></p><p class="spaceMeta" id="spaceMeta" hidden></p><p class="spaceDesc" id="spaceDesc" hidden></p><p class="spaceBy" id="spaceBy" hidden></p><span class="pendingBadge" id="spacePending" hidden>ממתין לאישור. רק אתם רואים אותו כרגע.</span></div>
+<div class="top" id="spaceTop" hidden><p class="spaceTitle" id="spaceName"></p><p class="spaceMeta" id="spaceMeta" hidden></p><p class="spaceDesc" id="spaceDesc" hidden></p><p class="spaceBy" id="spaceBy" hidden></p><span class="pendingBadge" id="spacePending" hidden>בבדיקה. רק אתם רואים אותו כרגע.</span></div>
 <div class="filterBar" id="filterBar" hidden role="search">
   <input type="search" id="search" placeholder="חיפוש אירוע, שנה או שם" aria-label="חיפוש אירועים">
   <select id="periodFilter" aria-label="סינון לפי תקופה"><option value="">כל התקופות</option></select>
@@ -721,7 +721,7 @@ function openSpace(item, isShared){
   var meta = [item.period, item.year].filter(Boolean).join(', ');
   $('spaceMeta').textContent = meta; $('spaceMeta').hidden = !meta;
   $('spaceDesc').textContent = item.desc || ''; $('spaceDesc').hidden = !item.desc;
-  $('spacePending').hidden = !item.pending;
+  $('spacePending').hidden = !item.pending; $('spacePending').textContent = item.rejected ? 'לא אושר' + (item.reason ? ': ' + item.reason : '') + '. רק אתם רואים אותו.' : 'בבדיקה. רק אתם רואים אותו כרגע.';
   $('spaceTop').hidden = !item.title; $('busy').hidden = true;
   removeArmed = false; var rm = $('removeSpace'); rm.classList.remove('armed'); rm.textContent = 'מחיקת האירוע שלי';
   rm.hidden = isShared && !myKeys()[item.id];
@@ -811,16 +811,16 @@ function saveSpace(){
     URL.revokeObjectURL(url);
     var c = toPanoCanvas(im, true);
     if (!canShare){ var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles(); done(it, false); return; }
-    busy.textContent = 'שולחים את האירוע לאישור... זה לוקח כמה שניות';
+    busy.textContent = 'שולחים ובודקים את האירוע... זה לוקח כמה שניות';
     var send = c.width > 4096 ? shrink(c, 4096) : c, data = send.toDataURL('image/jpeg', .85).split(',')[1];
     fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ title: title, creator: creator, period: period, year: year, desc: desc, data: data }) })
       .then(function(r){ return r.json(); })
       .then(function(r){
         if (!r || !r.ok) throw r;
-        var it = { id: String(r.id), title: title, creator: creator, period: period, year: year, desc: desc, pending: r.status === 'ממתין', canvas: c }; canvasCache[it.id] = c;
+        var it = { id: String(r.id), title: title, creator: creator, period: period, year: year, desc: desc, pending: r.status === 'ממתין' || r.status === 'נדחה', rejected: r.status === 'נדחה', reason: String(r.reason || '').slice(0, 200), canvas: c }; canvasCache[it.id] = c;
         if (r.key) setKey(it.id, String(r.key));
         if (it.pending){ mine.unshift(it); mineSig = ''; } else { shared.unshift(it); listSig = ''; }
-        rebuildTiles(); done(it, true, it.pending ? 'האירוע נשלח לאישור. אחרי האישור כולם יראו אותו במנהרה.' : '');
+        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.' : '');
       }).catch(function(){
         var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles();
         done(it, false, 'השליחה נכשלה. האירוע נשמר רק אצלכם, עד שתסגרו את הדף.');
@@ -856,7 +856,7 @@ function shrink(c, W){ var o = canvas(W, W/2); o.getContext('2d').drawImage(c, 0
 function getJSON(url){ return fetch(url).then(function(r){ if (!r.ok) throw r.status; return r.json(); }); }
 function postJSON(body){ return fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ if (!r.ok) throw r.status; return r.json(); }); }
 function toItem(s, old){ var it = { id: String(s.id), title: String(s.title || '').slice(0, 60), creator: String(s.creator || '').slice(0, 40),
-  period: String(s.period || ''), year: String(s.year || '').slice(0, 30), desc: String(s.desc || '').slice(0, 300), pending: s.status === 'ממתין' };
+  period: String(s.period || ''), year: String(s.year || '').slice(0, 30), desc: String(s.desc || '').slice(0, 300), pending: s.status === 'ממתין' || s.status === 'נדחה', rejected: s.status === 'נדחה', reason: String(s.reason || '').slice(0, 200) };
   if (old && old.canvas) it.canvas = old.canvas; return it; }
 /* your own events (also the ones waiting for approval), found by the removal keys kept in this browser */
 function refreshMine(){
@@ -866,7 +866,7 @@ function refreshMine(){
     if (!r || !r.ok || !Array.isArray(r.spaces)) return;
     var old = {}; mine.forEach(function(s){ old[s.id] = s; });
     var next = r.spaces.map(function(s){ return toItem(s, old[String(s.id)]); });
-    var sig = next.map(function(s){ return s.id + (s.pending ? 'p' : 'a'); }).join('|');
+    var sig = next.map(function(s){ return s.id + (s.rejected ? 'r' : s.pending ? 'p' : 'a'); }).join('|');
     if (sig === mineSig) return; mineSig = sig; mine = next;
     if (galleryScene && state !== 'toSpace') rebuildTiles();
   }).catch(function(){});
@@ -928,7 +928,7 @@ function bindControls(){
     else if (state === 'gallery'){ var h = hitGallery(e); hoverTile = h && h !== 'exit' ? h : null; cv.classList.toggle('hover', !!h);
       if (hoverTile && hoverTile.userData.kind === 'shared') ensureCanvas(hoverTile.userData.item).catch(function(){});
       var lab = $('tileLabel'); lab.hidden = !hoverTile;
-      if (hoverTile){ lab.textContent = hoverTile.userData.kind === 'plus' ? 'הוספת אירוע' : ((hoverTile.userData.item.title || 'אירוע') + (hoverTile.userData.item.year ? ', ' + hoverTile.userData.item.year : '') + (hoverTile.userData.item.pending ? ' (ממתין לאישור)' : '')); lab.style.left = e.clientX + 'px'; lab.style.top = e.clientY + 'px'; } }
+      if (hoverTile){ lab.textContent = hoverTile.userData.kind === 'plus' ? 'הוספת אירוע' : ((hoverTile.userData.item.title || 'אירוע') + (hoverTile.userData.item.year ? ', ' + hoverTile.userData.item.year : '') + (hoverTile.userData.item.rejected ? ' (לא אושר)' : hoverTile.userData.item.pending ? ' (בבדיקה)' : '')); lab.style.left = e.clientX + 'px'; lab.style.top = e.clientY + 'px'; } }
   });
   var up = function(e){
     delete pts[e.pointerId]; if (pinch){ if (Object.keys(pts).length < 2) pinch = null; return; }
