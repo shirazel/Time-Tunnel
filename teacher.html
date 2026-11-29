@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מנהרת הזמן למורים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#060817;--gold:#e8b94a;--gold-hi:#ffe3a1;--ink:#f7efdc;--mute:#b9b2d6;--glass:rgba(12,14,38,.82);--line:rgba(232,185,74,.45);--bad:#ffb4a2;--ok:#8fd19e;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--night);color:var(--ink);font-family:'Heebo','Segoe UI',Arial,sans-serif}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#141838 0,var(--night) 60%)}
+main{max-width:900px;margin:0 auto;padding:28px 16px 40px}
+h1{font-weight:800;font-size:clamp(28px,4.5vw,44px);margin:0 0 4px;text-align:center;
+  background:linear-gradient(180deg,#fff6d6 0%,#f0c868 45%,#b9821f 70%,#f3d27c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{text-align:center;color:var(--mute);margin:0 auto 24px;max-width:560px;line-height:1.6}
+.box{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:20px}
+.login{max-width:420px;margin:30px auto;display:grid;gap:14px;justify-items:center;text-align:center}
+.login p{margin:0;line-height:1.6}
+label{font-weight:700;display:grid;gap:6px}
+input[type=text]{font-family:inherit;font-size:16px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(20,14,6,.75);color:var(--ink);width:100%}
+button{font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;border-radius:999px;padding:9px 18px;min-height:44px;border:1px solid var(--gold)}
+.primary{background:linear-gradient(180deg,#ffe3a1,#e8b94a 55%,#b9821f);color:#3a2200;border-color:#b9821f}
+.ghost{background:transparent;color:var(--gold-hi)}
+.danger{background:transparent;color:var(--bad);border-color:rgba(255,180,162,.6)}
+.danger.armed{background:#7a2416;color:#fff}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--mute)}
+.status{text-align:center;min-height:1.5em;color:var(--gold-hi);margin:0 0 12px}
+.err{color:var(--bad)}
+.create{display:grid;grid-template-columns:1fr 1.4fr auto;gap:12px;align-items:end;margin-bottom:22px}
+.create h2{grid-column:1/-1;margin:0;font-size:20px;color:var(--gold-hi)}
+.list{display:grid;gap:16px}
+.cls h3{margin:0;font-size:22px;color:var(--gold-hi)}
+.cls .sub{margin:2px 0 0;color:var(--mute)}
+.linkRow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.linkRow input{flex:1 1 260px;direction:ltr;text-align:left;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.badge{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(232,185,74,.18);color:var(--gold-hi)}
+.badge.lock{background:#5a2a14;color:#ffd7c4}
+.edit{display:grid;grid-template-columns:1fr 1.4fr auto;gap:10px;align-items:end;margin-top:12px}
+.events{display:grid;gap:12px;margin-top:14px}
+.ev{display:grid;grid-template-columns:minmax(0,200px) 1fr;gap:12px;align-items:start;border-top:1px solid rgba(232,185,74,.2);padding-top:12px}
+.thumb{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:10px;background:#0c0e26;border:1px solid rgba(232,185,74,.3);display:block}
+.ev h4{margin:0;font-size:17px;color:var(--gold-hi)}
+.ev p{margin:3px 0 0;font-size:14px;line-height:1.5}
+.ev .st{color:var(--mute)}
+.empty{color:var(--mute);margin:8px 0 0}
+.credit{text-align:center;font-size:12px;opacity:.72;margin-top:40px;line-height:1.8;font-weight:300}
+.credit a{color:inherit}
+@media (max-width:640px){.create,.edit{grid-template-columns:1fr}.ev{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <h1>מנהרת הזמן למורים</h1>
+  <p class="lead">פותחים מנהרת זמן פרטית לכיתה ושולחים לתלמידים קישור. רק מי שנכנס בקישור רואה את האירועים של הכיתה ויכול להוסיף אליה. כל תמונה נבדקת אוטומטית לפני שהיא מופיעה.</p>
+
+  <section class="box login" id="login">
+    <p>כדי לפתוח כיתה, התחברו עם חשבון גוגל.</p>
+    <div id="gbtn"></div>
+    <p class="err" id="loginErr" role="alert" hidden></p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">יציאה</button></div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+
+    <form class="box create" id="create">
+      <h2>כיתה חדשה</h2>
+      <label for="cName">שם הכיתה
+        <input type="text" id="cName" maxlength="40" required placeholder="למשל: ח'2">
+      </label>
+      <label for="cTitle">כותרת (לא חובה)
+        <input type="text" id="cTitle" maxlength="80" placeholder="למשל: מבית שני ועד ימינו">
+      </label>
+      <button class="primary" type="submit" id="cBtn">פתיחת כיתה</button>
+    </form>
+
+    <div class="list" id="list"></div>
+  </section>
+
+  <p class="credit"><strong>יוצרת: שירה רוט זליקוביץ</strong> · הוראה יצירתית עם AI ·
+    <a href="https://wa.me/972523930628" target="_blank" rel="noopener">ווטסאפ</a> ·
+    <a href="https://www.lomdot.org/" target="_blank" rel="noopener">להזמנת סדנאות בינה מלאכותית</a></p>
+</main>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function(){
+/* same Web App address as in index.html */
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbympOXtlvyJInugHep2MLqSNDLIlwgt6ulI6JMQZ5wr6sRZ2Yj1dJOQGWSRIIAxBjVp/exec';
+/* the Google sign-in client ID (Google Cloud > Clients). Not a secret. */
+var GOOGLE_CLIENT_ID = '';
+
+var $ = function(id){ return document.getElementById(id); };
+var token = '', classes = [], thumbs = {};
+try { token = sessionStorage.getItem('ttTeacher') || ''; } catch(e){}
+
+function post(body){
+  body.token = token;
+  return fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ if (!r.ok) throw r.status; return r.json(); })
+    .then(function(r){ if (r && r.error === 'bad_token'){ signOut('ההתחברות פגה. התחברו שוב.'); throw r; } return r; });
+}
+function say(t, bad){ var s = $('status'); s.textContent = t || ''; s.classList.toggle('err', !!bad); }
+function errText(r){
+  var e = r && r.error;
+  if (e === 'too_many') return 'אפשר לפתוח עד 10 כיתות לכל מורה.';
+  if (e === 'no_client_id') return 'ההתחברות עם גוגל עוד לא הוגדרה בסקריפט (GOOGLE_CLIENT_ID).';
+  if (e === 'missing') return 'כתבו שם לכיתה.';
+  if (e === 'unknown_action') return 'הסקריפט בגיליון עוד לא עודכן לגרסה עם כיתות.';
+  return 'משהו לא עבד. נסו שוב בעוד רגע.';
+}
+function classLink(id){ return location.origin + location.pathname.replace(/[^\/]*$/, '') + '?class=' + id; }
+
+function signOut(msg){
+  token = ''; try { sessionStorage.removeItem('ttTeacher'); } catch(e){}
+  try { google.accounts.id.disableAutoSelect(); } catch(e){}
+  $('app').hidden = true; $('login').hidden = false;
+  var le = $('loginErr'); le.textContent = msg || ''; le.hidden = !msg;
+}
+
+function load(){
+  say('טוענים...');
+  return post({ action: 't_classes' }).then(function(r){
+    if (!r || !r.ok) throw r;
+    try { sessionStorage.setItem('ttTeacher', token); } catch(e){}
+    $('login').hidden = true; $('app').hidden = false;
+    $('who').textContent = 'מחוברים בתור ' + r.email;
+    classes = r.classes || []; render(); say('');
+  });
+}
+
+function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
+
+function render(){
+  var list = $('list'); list.textContent = '';
+  if (!classes.length){ list.appendChild(el('p', 'empty', 'עוד אין כיתות. פתחו את הראשונה למעלה.')); return; }
+  classes.forEach(function(c){ list.appendChild(card(c)); });
+}
+
+function card(c){
+  var box = el('article', 'box cls');
+  box.appendChild(el('h3', '', c.name));
+  if (c.title) box.appendChild(el('p', 'sub', c.title));
+  var info = el('div', 'row');
+  info.appendChild(el('span', 'badge', c.count === 1 ? 'אירוע אחד' : c.count + ' אירועים'));
+  if (c.locked) info.appendChild(el('span', 'badge lock', 'ההעלאות נעולות'));
+  box.appendChild(info);
+
+  var lr = el('div', 'linkRow'), inp = el('input'); inp.type = 'text'; inp.readOnly = true; inp.value = classLink(c.id); inp.setAttribute('aria-label', 'הקישור לכיתה ' + c.name);
+  var copy = el('button', 'primary', 'העתקת הקישור לתלמידים'); copy.type = 'button';
+  copy.addEventListener('click', function(){
+    var ok = function(){ say('הקישור של ' + c.name + ' הועתק. שלחו אותו לתלמידים.'); };
+    try { navigator.clipboard.writeText(inp.value).then(ok, function(){ inp.select(); say('לחצו Ctrl+C כדי להעתיק.'); }); } catch(e){ inp.select(); say('לחצו Ctrl+C כדי להעתיק.'); }
+  });
+  var open = el('a', '', 'פתיחה'); open.href = inp.value; open.target = '_blank'; open.rel = 'noopener'; open.style.cssText = 'color:var(--gold-hi);align-self:center';
+  lr.appendChild(inp); lr.appendChild(copy); lr.appendChild(open); box.appendChild(lr);
+
+  var actions = el('div', 'row');
+  var lockB = el('button', 'ghost', c.locked ? 'פתיחת העלאות' : 'נעילת העלאות'); lockB.type = 'button';
+  lockB.addEventListener('click', function(){
+    lockB.disabled = true;
+    post({ action: 't_update', cls: c.id, locked: !c.locked }).then(function(r){ if (!r || !r.ok) throw r; c.locked = !c.locked; render(); say(c.locked ? 'ההעלאות ל' + c.name + ' נעולות. התלמידים עדיין רואים את האירועים.' : 'ההעלאות ל' + c.name + ' פתוחות.'); })
+      .catch(function(r){ lockB.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
+  });
+  var editB = el('button', 'ghost', 'עריכת שם וכותרת'); editB.type = 'button';
+  var evB = el('button', 'ghost', 'אירועי הכיתה'); evB.type = 'button'; evB.setAttribute('aria-expanded', 'false');
+  actions.appendChild(evB); actions.appendChild(lockB); actions.appendChild(editB); box.appendChild(actions);
+
+  var edit = el('form', 'edit'); edit.hidden = true;
+  var n = el('input'); n.type = 'text'; n.maxLength = 40; n.value = c.name; n.required = true; n.setAttribute('aria-label', 'שם הכיתה');
+  var t = el('input'); t.type = 'text'; t.maxLength = 80; t.value = c.title; t.setAttribute('aria-label', 'כותרת');
+  var save = el('button', 'primary', 'שמירה'); save.type = 'submit';
+  edit.appendChild(n); edit.appendChild(t); edit.appendChild(save); box.appendChild(edit);
+  editB.addEventListener('click', function(){ edit.hidden = !edit.hidden; if (!edit.hidden) n.focus(); });
+  edit.addEventListener('submit', function(e){
+    e.preventDefault(); save.disabled = true;
+    post({ action: 't_update', cls: c.id, name: n.value, title: t.value }).then(function(r){ if (!r || !r.ok) throw r; c.name = n.value.trim(); c.title = t.value.trim(); render(); say('נשמר.'); })
+      .catch(function(r){ save.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
+  });
+
+  var evBox = el('div', 'events'); evBox.hidden = true; box.appendChild(evBox);
+  evB.addEventListener('click', function(){
+    if (!evBox.hidden){ evBox.hidden = true; evB.setAttribute('aria-expanded', 'false'); return; }
+    evBox.hidden = false; evB.setAttribute('aria-expanded', 'true'); evBox.textContent = ''; evBox.appendChild(el('p', 'empty', 'טוענים...'));
+    post({ action: 't_events', cls: c.id }).then(function(r){
+      if (!r || !r.ok) throw r;
+      evBox.textContent = '';
+      if (!r.spaces.length){ evBox.appendChild(el('p', 'empty', 'עוד לא הועלו אירועים לכיתה הזו.')); return; }
+      r.spaces.forEach(function(s){ evBox.appendChild(eventRow(c, s)); });
+    }).catch(function(r){ evBox.textContent = ''; if (r && r.error !== 'bad_token') evBox.appendChild(el('p', 'empty err', errText(r))); });
+  });
+  return box;
+}
+
+function eventRow(c, s){
+  var row = el('div', 'ev');
+  var img = el('img', 'thumb'); img.alt = 'תמונת 360 של ' + (s.title || 'האירוע');
+  if (thumbs[s.id]) img.src = thumbs[s.id]; else queueThumb(c.id, s.id, img);
+  var box = el('div');
+  box.appendChild(el('h4', '', s.title || 'בלי שם'));
+  var meta = [s.period, s.year].filter(Boolean).join(', '); if (meta) box.appendChild(el('p', '', meta));
+  if (s.desc) box.appendChild(el('p', '', s.desc));
+  var st = s.status === 'מאושר' ? 'מופיע במנהרה' : s.status === 'נדחה' ? 'לא אושר' + (s.reason ? ': ' + s.reason : '') : 'בבדיקה';
+  box.appendChild(el('p', 'st', 'הועלה על ידי ' + (s.creator || 'לא ידוע') + ' · ' + st));
+  var del = el('button', 'danger', 'מחיקה'); del.type = 'button'; del.style.marginTop = '8px';
+  del.addEventListener('click', function(){
+    if (!del.classList.contains('armed')){ del.classList.add('armed'); del.textContent = 'ללחוץ שוב כדי למחוק';
+      setTimeout(function(){ del.classList.remove('armed'); del.textContent = 'מחיקה'; }, 4000); return; }
+    del.disabled = true;
+    post({ action: 't_remove', cls: c.id, id: s.id }).then(function(r){ if (!r || !r.ok) throw r; row.remove(); c.count = Math.max(0, (c.count || 1) - 1); say('האירוע נמחק מהמנהרה של הכיתה.'); })
+      .catch(function(r){ del.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
+  });
+  box.appendChild(del);
+  row.appendChild(img); row.appendChild(box);
+  return row;
+}
+
+/* thumbnails load one at a time, small */
+var q = [], busy = false;
+function queueThumb(cls, id, img){ q.push({ cls: cls, id: id, img: img }); pump(); }
+function pump(){
+  if (busy || !q.length) return; busy = true;
+  var job = q.shift();
+  post({ action: 't_image', cls: job.cls, id: job.id }).then(function(r){
+    if (!r || !r.ok) throw r;
+    var im = new Image();
+    im.onload = function(){ var cv = document.createElement('canvas'); cv.width = 400; cv.height = 200; cv.getContext('2d').drawImage(im, 0, 0, 400, 200);
+      thumbs[job.id] = cv.toDataURL('image/jpeg', .8); job.img.src = thumbs[job.id]; busy = false; pump(); };
+    im.onerror = function(){ busy = false; pump(); };
+    im.src = 'data:image/jpeg;base64,' + r.data;
+  }).catch(function(){ busy = false; pump(); });
+}
+
+$('create').addEventListener('submit', function(e){
+  e.preventDefault();
+  var b = $('cBtn'); b.disabled = true; say('פותחים כיתה...');
+  post({ action: 't_create', name: $('cName').value, title: $('cTitle').value }).then(function(r){
+    if (!r || !r.ok) throw r;
+    classes.unshift(r.cls); $('cName').value = ''; $('cTitle').value = ''; render();
+    say('הכיתה ' + r.cls.name + ' נפתחה. העתיקו את הקישור ושלחו לתלמידים.');
+  }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
+});
+$('logout').addEventListener('click', function(){ signOut(''); });
+
+function onCredential(resp){
+  token = resp && resp.credential || ''; $('loginErr').hidden = true;
+  load().catch(function(r){ if (r && r.error === 'bad_token') return; var le = $('loginErr'); le.textContent = errText(r); le.hidden = false; say(''); });
+}
+function initGoogle(){
+  if (!GOOGLE_CLIENT_ID){ var le = $('loginErr'); le.textContent = 'ההתחברות עם גוגל עוד לא הוגדרה בדף הזה.'; le.hidden = false; return; }
+  if (!window.google || !google.accounts){ setTimeout(initGoogle, 200); return; }
+  google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onCredential });
+  google.accounts.id.renderButton($('gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'he' });
+}
+if (token) load().catch(function(){ signOut(''); });
+initGoogle();
+})();
+</script>
+</body>
+</html>
