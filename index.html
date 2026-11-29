@@ -639,7 +639,7 @@ function openTileAnim(t){
   if (state !== 'gallery') return;
   // a door opens onto its room: fetch the room first, so the opening shows it
   var tu = t.userData;
-  if (tu.kind === 'shared' && !tu.item.canvas){
+  if (tu.kind === 'space' && tu.item && !tu.item.local && !tu.item.canvas){
     if (loadingTile) return; loadingTile = t; tip('פותחים את הדלת...', 20000);
     ensureCanvas(tu.item).then(function(){ loadingTile = null; $('tip').hidden = true; openTileAnim(t); })
       .catch(function(){ loadingTile = null; tip('לא הצלחנו לטעון את המרחב הזה. נסו שוב בעוד רגע.'); });
@@ -685,7 +685,7 @@ function runAnim(dt){
     var walk = ease((kk - .36)/.64);
     camera.position.copy(a.cam0).lerp(a.end, walk);
     setFov(a.fov0 + (66 - a.fov0)*ease(kk/.5));
-    if (k >= 1){ anim = null; openSpace(uu.item, uu.kind === 'shared'); }
+    if (k >= 1){ anim = null; openSpace(uu.item, !uu.item.local); }
   } else if (state === 'toSpace'){
     var t = a.tile, u = t.userData;
     yaw = tYaw = a.yaw0 + (a.yaw1 - a.yaw0)*ease(k*1.8); pitch = tPitch = a.pitch0 + (a.pitch1 - a.pitch0)*ease(k*1.8);
@@ -694,7 +694,7 @@ function runAnim(dt){
     flashTo(Math.max(0, (k - .55)/.45)*.97, 1);
     if (k > .6 && $('arrival').hidden){ $('arrivalName').textContent = u.kind === 'plus' ? 'מצפה הזמן' : (u.item.title || 'מרחב זמן'); $('arrival').hidden = false; }
     if (k >= 1){ anim = null;
-      if (u.kind !== 'plus') openSpace(u.item, u.kind === 'shared');
+      if (u.kind !== 'plus') openSpace(u.item, !u.item.local);
       else if (reduce) showGate();
       else { flashTo(0, 900); $('arrival').hidden = true; showGate(); } }
   }
@@ -926,7 +926,7 @@ function bindControls(){
       tYaw = drag.yaw + dx*.005*(fov/72); tPitch = Math.max(-pitchMax(), Math.min(pitchMax(), drag.pitch + dy*.004)); return; }
     if (state === 'entry') cv.classList.toggle('hover', onEntryDoor(e));
     else if (state === 'gallery'){ var h = hitGallery(e); hoverTile = h && h !== 'exit' ? h : null; cv.classList.toggle('hover', !!h);
-      if (hoverTile && hoverTile.userData.kind === 'shared') ensureCanvas(hoverTile.userData.item).catch(function(){});
+      if (hoverTile && hoverTile.userData.kind === 'space' && !hoverTile.userData.item.local) ensureCanvas(hoverTile.userData.item).catch(function(){});
       var lab = $('tileLabel'); lab.hidden = !hoverTile;
       if (hoverTile){ lab.textContent = hoverTile.userData.kind === 'plus' ? 'הוספת אירוע' : ((hoverTile.userData.item.title || 'אירוע') + (hoverTile.userData.item.year ? ', ' + hoverTile.userData.item.year : '') + (hoverTile.userData.item.rejected ? ' (לא אושר)' : hoverTile.userData.item.pending ? ' (בבדיקה)' : '')); lab.style.left = e.clientX + 'px'; lab.style.top = e.clientY + 'px'; } }
   });
