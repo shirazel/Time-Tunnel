@@ -740,7 +740,7 @@ function openSpace(item, isShared){
   var meta = [item.period, item.year].filter(Boolean).join(', ');
   $('spaceMeta').textContent = meta; $('spaceMeta').hidden = !meta;
   $('spaceDesc').textContent = item.desc || ''; $('spaceDesc').hidden = !item.desc;
-  $('spacePending').hidden = !item.pending; $('spacePending').textContent = item.rejected ? 'לא אושר' + (item.reason ? ': ' + item.reason : '') + '. רק אתם רואים אותו.' : 'בבדיקה. רק אתם רואים אותו כרגע.';
+  $('spacePending').hidden = !item.pending; $('spacePending').textContent = item.rejected ? 'לא אושר' + (item.reason ? ': ' + item.reason : '') + '. רק אתם רואים אותו.' : CLASS_ID ? 'מחכה לאישור המורה. רק אתם רואים אותו כרגע.' : 'בבדיקה. רק אתם רואים אותו כרגע.';
   $('spaceTop').hidden = !item.title; $('busy').hidden = true;
   removeArmed = false; var rm = $('removeSpace'); rm.classList.remove('armed'); rm.textContent = 'מחיקת האירוע שלי';
   rm.hidden = isShared && !myKeys()[item.id];
@@ -769,7 +769,7 @@ function showGate(){
   var rm = roomMesh.material; rm.opacity = 1; rm.transparent = false;
   yaw = tYaw = 0; pitch = tPitch = 0; resetNote();
   state = 'gate'; $('panel').hidden = false; $('note').hidden = true; noteOpen = false; showOnly('gateBar'); placeNote(); $('err').hidden = true; $('busy').hidden = true; $('spaceTop').hidden = true;
-  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במנהרה של הכיתה אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
+  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במנהרה של הכיתה אחרי שהמורה יאשר אותו. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
   flashTo(0, 900); setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60);
   tip('לחצו על "הכניסו מרחב". אפשר גם לגרור ולהסתובב בחדר.', 6000);
 }
@@ -830,7 +830,7 @@ function saveSpace(){
     URL.revokeObjectURL(url);
     var c = toPanoCanvas(im, true);
     if (!canShare){ var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles(); done(it, false); return; }
-    busy.textContent = 'שולחים ובודקים את האירוע... זה לוקח כמה שניות';
+    busy.textContent = CLASS_ID ? 'שולחים את האירוע למורה...' : 'שולחים ובודקים את האירוע... זה לוקח כמה שניות';
     var send = c.width > 4096 ? shrink(c, 4096) : c, data = send.toDataURL('image/jpeg', .85).split(',')[1];
     fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ title: title, creator: creator, period: period, year: year, desc: desc, data: data, cls: CLASS_ID }) })
       .then(function(r){ return r.json(); })
@@ -839,7 +839,7 @@ function saveSpace(){
         var it = { id: String(r.id), title: title, creator: creator, period: period, year: year, desc: desc, pending: r.status === 'ממתין' || r.status === 'נדחה', rejected: r.status === 'נדחה', reason: String(r.reason || '').slice(0, 200), canvas: c }; canvasCache[it.id] = c;
         if (r.key) setKey(it.id, String(r.key));
         if (it.pending){ mine.unshift(it); mineSig = ''; } else { shared.unshift(it); listSig = ''; }
-        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.' : '');
+        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? (CLASS_ID ? 'האירוע נשלח למורה. אחרי האישור כל הכיתה תראה אותו.' : 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.') : '');
       }).catch(function(r){
         if (r && r.error === 'class_locked'){ saving = false; updateSaveButton(); busy.hidden = true; classLocked = true; $('addSpace').hidden = true; showError('ההעלאות לכיתה הזו נעולות.'); return; }
         var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles();
@@ -950,7 +950,7 @@ function bindControls(){
     else if (state === 'gallery'){ var h = hitGallery(e); hoverTile = h && h !== 'exit' ? h : null; cv.classList.toggle('hover', !!h);
       if (hoverTile && hoverTile.userData.kind === 'space' && !hoverTile.userData.item.local) ensureCanvas(hoverTile.userData.item).catch(function(){});
       var lab = $('tileLabel'); lab.hidden = !hoverTile;
-      if (hoverTile){ lab.textContent = hoverTile.userData.kind === 'plus' ? 'הוספת אירוע' : ((hoverTile.userData.item.title || 'אירוע') + (hoverTile.userData.item.year ? ', ' + hoverTile.userData.item.year : '') + (hoverTile.userData.item.rejected ? ' (לא אושר)' : hoverTile.userData.item.pending ? ' (בבדיקה)' : '')); lab.style.left = e.clientX + 'px'; lab.style.top = e.clientY + 'px'; } }
+      if (hoverTile){ lab.textContent = hoverTile.userData.kind === 'plus' ? 'הוספת אירוע' : ((hoverTile.userData.item.title || 'אירוע') + (hoverTile.userData.item.year ? ', ' + hoverTile.userData.item.year : '') + (hoverTile.userData.item.rejected ? ' (לא אושר)' : hoverTile.userData.item.pending ? (CLASS_ID ? ' (מחכה לאישור המורה)' : ' (בבדיקה)') : '')); lab.style.left = e.clientX + 'px'; lab.style.top = e.clientY + 'px'; } }
   });
   var up = function(e){
     delete pts[e.pointerId]; if (pinch){ if (Object.keys(pts).length < 2) pinch = null; return; }
