@@ -227,8 +227,9 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
     <label for="spaceDescIn">תיאור קצר
       <textarea id="spaceDescIn" rows="2" maxlength="300" required aria-required="true"></textarea>
     </label>
-    <label for="creatorName">השם שלכם
-      <input type="text" id="creatorName" maxlength="30" required aria-required="true" autocomplete="name">
+    <label for="creatorName">שם פרטי או כינוי
+      <input type="text" id="creatorName" maxlength="30" required aria-required="true" autocomplete="off" aria-describedby="creatorHint">
+      <span class="small" id="creatorHint" style="font-weight:400">השם יופיע לכל מי שנכנס למרחב. בלי שם משפחה.</span>
     </label>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="בחירת תמונה להעלאה">
       <button class="gold" id="pick" type="button" tabindex="-1">בחירת תמונה</button>
@@ -807,7 +808,7 @@ function showGate(){
   var rm = roomMesh.material; rm.opacity = 1; rm.transparent = false;
   yaw = tYaw = 0; pitch = tPitch = 0; resetNote();
   state = 'gate'; $('panel').hidden = false; $('note').hidden = true; noteOpen = false; showOnly('gateBar'); placeNote(); $('err').hidden = true; $('busy').hidden = true; $('spaceTop').hidden = true;
-  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במרחב הזמן אחרי שהמורה יאשר אותו. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
+  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במרחב הזמן ובמנהרה הכללית אחרי שהמורה יאשר אותו. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
   flashTo(0, 900); setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60);
   tip('לחצו על "הכניסו מרחב". אפשר גם לגרור ולהסתובב בחדר.', 6000);
 }
@@ -850,8 +851,9 @@ function saveSpace(){
   if (hasBadWords($('spaceTitle').value, $('creatorName').value, $('spaceYear').value, $('spaceDescIn').value)){ showError(BAD_MSG); return; }
   var title = $('spaceTitle').value.trim().slice(0, 40);
   if (!title){ showError('כתבו שם למרחב. השם יופיע על האריח ובתוך המרחב.'); try { $('spaceTitle').focus(); } catch(e){} return; }
+  if (window.ttPrivacyOk && !ttPrivacyOk()){ showError('לפני ההעלאה צריך לאשר את מדיניות הפרטיות, בהודעה בתחתית המסך.'); ttPrivacyAsk(); return; }
   var creator = $('creatorName').value.trim().slice(0, 30);
-  if (!creator){ showError('כתבו את השם שלכם. הוא יופיע בתוך המרחב.'); try { $('creatorName').focus(); } catch(e){} return; }
+  if (!creator){ showError('כתבו שם פרטי או כינוי. הוא יופיע בתוך המרחב.'); try { $('creatorName').focus(); } catch(e){} return; }
   var period = $('spacePeriod').value, year = $('spaceYear').value.trim().slice(0, 30), desc = $('spaceDescIn').value.trim().slice(0, 300);
   if (!period){ showError('בחרו תקופה לאירוע.'); try { $('spacePeriod').focus(); } catch(e){} return; }
   if (!year){ showError('כתבו שנה או תקופה מדויקת.'); try { $('spaceYear').focus(); } catch(e){} return; }
@@ -877,7 +879,7 @@ function saveSpace(){
         var it = { id: String(r.id), title: title, creator: creator, period: period, year: year, desc: desc, pending: r.status === 'ממתין' || r.status === 'נדחה', rejected: r.status === 'נדחה', reason: String(r.reason || '').slice(0, 200), canvas: c }; canvasCache[it.id] = c;
         if (r.key) setKey(it.id, String(r.key));
         if (it.pending){ mine.unshift(it); mineSig = ''; } else { shared.unshift(it); listSig = ''; }
-        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? (CLASS_ID ? 'האירוע נשלח למורה. אחרי האישור כולם במרחב הזמן יראו אותו.' : 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.') : '');
+        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? (CLASS_ID ? 'האירוע נשלח למורה. אחרי האישור הוא יופיע במרחב הזמן ובמנהרה הכללית.' : 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.') : '');
       }).catch(function(r){
         if (r && r.error === 'class_locked'){ saving = false; updateSaveButton(); busy.hidden = true; classLocked = true; $('addSpace').hidden = true; showError('ההעלאות למרחב הזמן הזה נעולות.'); return; }
         var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles();
@@ -1197,5 +1199,6 @@ function start(){
 start();
 })();
 </script>
+<script src="privacy-banner.js"></script>
 </body>
 </html>
