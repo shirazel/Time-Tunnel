@@ -27,8 +27,6 @@ ul{margin:0 0 10px;padding-inline-start:22px}
 a{color:var(--gold-hi);font-weight:700}
 a:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
 .back{display:block;text-align:center;margin-top:22px}
-.reset{font:700 15px Heebo,Arial,sans-serif;color:var(--gold-hi);background:transparent;border:1px solid rgba(232,185,74,.7);border-radius:999px;padding:8px 16px;min-height:44px;cursor:pointer}
-.reset:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
 .credit{text-align:center;font-size:12px;opacity:.8;margin-top:32px;line-height:1.8;font-weight:300}
 @media (max-width:520px){.box{padding:20px 16px}}
 </style>
@@ -45,7 +43,7 @@ a:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
     <ul>
       <li><strong>מי שמעלה אירוע:</strong> שם האירוע, התקופה, השנה, תיאור קצר, שם פרטי או כינוי, והתמונה. לא צריך להירשם ולא מבקשים מייל או טלפון.</li>
       <li><strong>מורים:</strong> כתובת המייל של חשבון הגוגל שאיתו מתחברים. בטופס ההרשמה: שם, בית ספר, וטלפון אם בחרתם למסור אותו.</li>
-      <li><strong>בדפדפן שלכם</strong> נשמרים רק האישור של מדיניות הפרטיות ומפתח שמאפשר לכם למחוק אירוע שהעליתם. אם בחרתם "מאשר/ת הכול", גם הפיקסל של מטא (ראו בהמשך).</li>
+      <li><strong>בדפדפן שלכם</strong> נשמרים רק האישור של מדיניות הפרטיות ומפתח שמאפשר לכם למחוק אירוע שהעליתם. אין באתר עוגיות מעקב ואין עוגיות פרסום.</li>
     </ul>
 
     <h2>למה המידע משמש</h2>
@@ -81,24 +79,13 @@ a:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
     <h2>לתלמידים</h2>
     <p>כתבו רק שם פרטי או כינוי. אל תכתבו שם משפחה, טלפון או כתובת, ואל תעלו תמונה שרואים בה אנשים אמיתיים.</p>
 
-    <h2>הפיקסל של מטא (פייסבוק ואינסטגרם)</h2>
-    <p>במנהרה הראשית בלבד, ורק אם בחרתם "מאשר/ת הכול", נטען הפיקסל של מטא. הוא שולח למטא את העובדה שנכנסתם לאתר, כדי שנוכל למדוד את הפרסום של האתר ולהציג אותו לאנשים שמתעניינים בו. מטא עלולה לקשר את המידע לחשבון שלכם אצלה. הפיקסל לא נטען בדף המורים ולא במרחבי זמן פרטיים, והוא לא מקבל את שמות האירועים, השמות או התמונות שהעליתם. אם בחרתם "רק מה שהכרחי", הפיקסל לא נטען בכלל.</p>
-    <p><button type="button" id="resetChoice" class="reset">לשנות את הבחירה שלי</button></p>
-
     <h2>שירותים חיצוניים שהאתר משתמש בהם</h2>
-    <p>Google: התחברות של מורים, גופנים, אחסון ובדיקת התמונות. cdnjs: ספריית התלת-ממד שמציגה את המנהרה. Meta: הפיקסל, רק אחרי אישור.</p>
+    <p>Google: התחברות של מורים, גופנים, אחסון ובדיקת התמונות. cdnjs: ספריית התלת-ממד שמציגה את המנהרה.</p>
   </article>
   <a class="back" href="./">חזרה למנהרת הזמן</a>
   <p class="credit"><strong>יוצרת: שירה רוט זליקוביץ</strong> · הוראה יצירתית עם AI ·
     <a href="https://wa.me/972523930628" target="_blank" rel="noopener">ווטסאפ</a> ·
     <a href="https://www.lomdot.org/" target="_blank" rel="noopener">להזמנת סדנאות בינה מלאכותית</a></p>
 </main>
-<script src="privacy-banner.js"></script>
-<script>
-document.getElementById('resetChoice').addEventListener('click', function(){
-  if (window.ttPrivacyReset) ttPrivacyReset();
-  this.textContent = 'הבחירה נמחקה. בכניסה הבאה לאתר תופיע שוב ההודעה.'; this.disabled = true;
-});
-</script>
 </body>
 </html>
