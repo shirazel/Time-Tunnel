@@ -45,6 +45,8 @@ button{font-family:inherit;cursor:pointer}
 .primary:hover,.ghost:hover,.danger:hover{filter:brightness(1.15);transform:translateY(-1px)}
 button:disabled{filter:grayscale(.6) brightness(.75)!important;cursor:default;transform:none!important}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.linkish{background:none;border:0;padding:4px 2px;color:var(--gold-hi);font:inherit;text-decoration:underline;cursor:pointer;min-height:auto}
+a.ghost{display:inline-flex;align-items:center;text-decoration:none}
 .who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--ink);text-shadow:0 1px 4px #000}
 .status{text-align:center;min-height:1.5em;color:var(--gold-hi);margin:0 0 12px;font-weight:700;text-shadow:0 1px 4px #000}
 .err{color:var(--bad)}
@@ -91,7 +93,7 @@ h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,18
   </section>
 
   <section id="app" hidden>
-    <div class="who"><span id="who"></span><button class="ghost" type="button" id="logout">יציאה</button></div>
+    <div class="who"><span><span id="who"></span> · <button class="linkish" type="button" id="logout">התנתקות</button></span><a class="ghost" href="./">חזרה למנהרת הזמן</a></div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
 
     <form class="box create" id="create">
