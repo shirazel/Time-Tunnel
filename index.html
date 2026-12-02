@@ -146,13 +146,17 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   width:clamp(120px,20vmin,170px);padding:6px;background:none;border:0;cursor:pointer;color:#fff;font-family:var(--body);font-weight:400;font-size:13px;line-height:1.35;text-align:center}
 .knock img{width:86%;height:auto;transform-origin:50% 8%;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(255,200,110,.25));transition:transform .5s ease,filter .3s}
 .knock[hidden]{display:none}
+/* the second knocker, on the other side of the clock: teachers open a private time space */
+.knock.side2{left:auto;right:calc(50% + min(19vmin,120px) + clamp(16px,4vw,56px));text-decoration:none}
+.knock.side2 img{transform-origin:50% 8%}
+.knock.side2:hover img,.knock.side2:focus-visible img{transform:rotate(6deg)}
 .loader.prompting > *{visibility:hidden}
 .knock span{opacity:.88;text-shadow:0 1px 6px rgba(6,8,23,.95)}
 .knock:hover img,.knock:focus-visible img{transform:rotate(-6deg);filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)) drop-shadow(0 0 18px rgba(255,210,120,.55))}
 .knock:hover span,.knock:focus-visible span{opacity:1}
 .knock:focus-visible{outline:2px solid var(--gold-hi);outline-offset:4px;border-radius:12px}
 @media (prefers-reduced-motion:reduce){.knock img{transition:none}.knock:hover img{transform:none}}
-@media (max-width:520px){.knock{font-size:11px;left:auto;right:0;width:96px}}
+@media (max-width:520px){.knock{font-size:11px;left:auto;right:0;width:96px}.knock.side2{right:auto;left:0}}
 .clock::before{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(circle,rgba(255,214,130,.55) 30%,rgba(255,180,80,.18) 55%,rgba(0,0,0,0) 70%);animation:clockGlow 3.2s ease-in-out infinite}
 .clock img{position:relative;display:block;width:100%;height:100%;clip-path:circle(47.5% at 50% 50%)}
 .clock svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.55))}
@@ -280,6 +284,10 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
       <img src="knocker.png" alt="" width="242" height="300">
       <span>קחו פרומפט וצרו תמונה של מרחב היסטורי</span>
     </button>
+    <a class="knock side2" id="loaderTeacher" href="teacher.html">
+      <img src="knocker.png" alt="" width="242" height="300">
+      <span>מורים, צרו מרחב זמן פרטי</span>
+    </a>
   </div>
   <p id="loaderText">חוזרים בזמן, כבר נכנסים...</p>
   <button class="gold pulse" id="loaderGo" type="button" hidden>כניסה למנהרת הזמן</button>
@@ -315,6 +323,7 @@ var canShare = !!SCRIPT_URL, sharedLoaded = false, listSig = '';
 /* a class tunnel: opened with ?class=ID from the teacher's link. Its students see and add only the class's events. */
 var CLASS_ID = ''; try { CLASS_ID = (new URLSearchParams(location.search).get('class') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16); } catch(e){}
 var classLocked = false, classMissing = false;
+if (CLASS_ID){ var lt = document.getElementById('loaderTeacher'); if (lt) lt.hidden = true; } // students of a private space don't need the teachers' door
 function applyClass(c){
   classLocked = !!c.locked; var tag = $('classTag');
   tag.textContent = [c.name, c.title].filter(Boolean).join(': '); tag.hidden = !tag.textContent;
@@ -654,7 +663,7 @@ function ensureCanvas(item){
 }
 function openTileAnim(t){
   if (state !== 'gallery') return;
-  if (t.userData.kind === 'plus' && classLocked){ tip('ההעלאות לכיתה הזו נעולות.', 5000); return; }
+  if (t.userData.kind === 'plus' && classLocked){ tip('ההעלאות למרחב הזמן הזה נעולות.', 5000); return; }
   // a door opens onto its room: fetch the room first, so the opening shows it
   var tu = t.userData;
   if (tu.kind === 'space' && tu.item && !tu.item.local && !tu.item.canvas){
@@ -683,6 +692,8 @@ function runAnim(dt){
     a.efov = a.fov0 + (20 - a.fov0)*ease(k/.9);
     a.mix = k < .45 ? 0 : ease((k - .45)/.55);
     if (k >= 1){ anim = null; arriveGallery(); }
+  } else if (state === 'fromSpace'){
+    runSuckOut(a, k);
   } else if (state === 'reveal'){
     a.mix = ease(k); if (k >= 1){ anim = null; a.done(); }
   } else if (state === 'toSpace' && a.soft){
@@ -717,6 +728,18 @@ function runAnim(dt){
       else { flashTo(0, 900); $('arrival').hidden = true; showGate(); } }
   }
 }
+function runSuckOut(a, k){
+  // the room rushes away and fades, we fly backwards out of the window, the door swings shut and the eye turns back to the hall
+  var u = a.tile.userData;
+  a.mix = 1 - ease(k/.38); a.sf = a.sFov + (125 - a.sFov)*ease(k/.38);
+  var back = Math.max(0, Math.min(1, (k - .1)/.9)); back = 1 - Math.pow(1 - back, 3);
+  camera.position.copy(a.end).lerp(a.cam0, back);
+  var door = ease((k - .45)/.4); u.pivot.rotation.y = -1.9*(1 - door); u.glow.visible = door < 1; u.rim.visible = door > .6;
+  var turn = ease((k - .55)/.45);
+  yaw = tYaw = a.yawF + (a.pose.yaw - a.yawF)*turn; pitch = tPitch = a.pitchF + (a.pose.pitch - a.pitchF)*turn;
+  setFov(66 + (HALL_FOV - 66)*ease((k - .2)/.8));
+  if (k >= 1){ anim = null; closeOpenTile(); state = 'gallery'; camZ = tCamZ = a.pose.z; camera.position.set(0, 1.6, camZ); showOnly('galleryBar'); }
+}
 function closeOpenTile(){
   if (!openTile) return; var u = openTile.userData; u.pivot.rotation.y = 0; u.open = 0; u.glow.visible = false; u.rim.visible = true; if (u.halo){ u.halo.material.opacity = 0; u.halo.scale.set(TILE*1.8, TILE*1.8, 1); } if (u.hinge) u.hinge.rotation.x = 0; openTile = null;
 }
@@ -724,10 +747,25 @@ function setClean(on){ document.body.classList.toggle('clean', !!on); $('showUI'
 function backToGallery(){
   setClean(false); $('arrival').hidden = true;
   $('altarBtn').hidden = true; $('toFrame').hidden = true; closeNote();
-  closeOpenTile(); state = 'gallery'; $('panel').hidden = true; $('spaceTop').hidden = true; $('tip').hidden = true;
-  var p = galleryPose || { z: 1.2, yaw: 0, pitch: 0 };
+  $('panel').hidden = true; $('spaceTop').hidden = true; $('tip').hidden = true;
+  var p = galleryPose || { z: 1.2, yaw: 0, pitch: 0 }, ot = openTile;
+  // leaving a room we came into through its tile: pulled back out through the same little door
+  if (!reduce && state === 'space' && ot && ot.userData.kind === 'space' && tiles.indexOf(ot) >= 0 && spaceMesh){ suckOut(ot, p); return; }
+  closeOpenTile(); state = 'gallery';
   camZ = tCamZ = 0; yaw = tYaw = p.yaw; pitch = tPitch = p.pitch; setFov(HALL_FOV); camera.position.set(0, 1.6, 0);
   showOnly('galleryBar'); flashTo(0, 800); setSpin(false);
+}
+
+function suckOut(t, p){
+  var u = t.userData, cam0 = new THREE.Vector3(0, 1.6, p.z);
+  var nrm = cam0.clone().sub(t.position).normalize(), win = TILE*.96*(u.base || 1);
+  var end = t.position.clone().add(nrm.multiplyScalar(win*.22));
+  var dx = t.position.x, dy = t.position.y - 1.6, dz = t.position.z - p.z;
+  var fy = p.yaw + wrapAngle(Math.atan2(-dx, -dz) - p.yaw), fp = Math.atan2(dy, Math.hypot(dx, dz));
+  anim = { t: 0, dur: 2.6, tile: t, cam0: cam0, end: end, yawF: fy, pitchF: fp, pose: p, sYaw: yaw, sPitch: pitch, sFov: fov, sf: fov, mix: 1 };
+  state = 'fromSpace'; showOnly(null); setSpin(false);
+  u.pivot.rotation.y = -1.9; u.rim.visible = false; u.glow.visible = true;
+  camera.position.copy(end); yaw = tYaw = fy; pitch = tPitch = fp; setFov(66);
 }
 
 /* ================= a time space ================= */
@@ -769,7 +807,7 @@ function showGate(){
   var rm = roomMesh.material; rm.opacity = 1; rm.transparent = false;
   yaw = tYaw = 0; pitch = tPitch = 0; resetNote();
   state = 'gate'; $('panel').hidden = false; $('note').hidden = true; noteOpen = false; showOnly('gateBar'); placeNote(); $('err').hidden = true; $('busy').hidden = true; $('spaceTop').hidden = true;
-  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במנהרה של הכיתה אחרי שהמורה יאשר אותו. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
+  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במרחב הזמן אחרי שהמורה יאשר אותו. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
   flashTo(0, 900); setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60);
   tip('לחצו על "הכניסו מרחב". אפשר גם לגרור ולהסתובב בחדר.', 6000);
 }
@@ -839,9 +877,9 @@ function saveSpace(){
         var it = { id: String(r.id), title: title, creator: creator, period: period, year: year, desc: desc, pending: r.status === 'ממתין' || r.status === 'נדחה', rejected: r.status === 'נדחה', reason: String(r.reason || '').slice(0, 200), canvas: c }; canvasCache[it.id] = c;
         if (r.key) setKey(it.id, String(r.key));
         if (it.pending){ mine.unshift(it); mineSig = ''; } else { shared.unshift(it); listSig = ''; }
-        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? (CLASS_ID ? 'האירוע נשלח למורה. אחרי האישור כל הכיתה תראה אותו.' : 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.') : '');
+        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? (CLASS_ID ? 'האירוע נשלח למורה. אחרי האישור כולם במרחב הזמן יראו אותו.' : 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.') : '');
       }).catch(function(r){
-        if (r && r.error === 'class_locked'){ saving = false; updateSaveButton(); busy.hidden = true; classLocked = true; $('addSpace').hidden = true; showError('ההעלאות לכיתה הזו נעולות.'); return; }
+        if (r && r.error === 'class_locked'){ saving = false; updateSaveButton(); busy.hidden = true; classLocked = true; $('addSpace').hidden = true; showError('ההעלאות למרחב הזמן הזה נעולות.'); return; }
         var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles();
         done(it, false, 'השליחה נכשלה. האירוע נשמר רק אצלכם, עד שתסגרו את הדף.');
       });
@@ -895,7 +933,7 @@ function refreshShared(){
   if (!SCRIPT_URL) return;
   refreshMine();
   getJSON(SCRIPT_URL + '?action=list' + (CLASS_ID ? '&class=' + CLASS_ID : '')).then(function(r){
-    if (r && r.error === 'no_class'){ if (!classMissing){ classMissing = true; tip('הכיתה הזו לא נמצאה. בדקו את הקישור עם המורה.', 9000); } return; }
+    if (r && r.error === 'no_class'){ if (!classMissing){ classMissing = true; tip('מרחב הזמן הזה לא נמצא. בדקו את הקישור עם המורה.', 9000); } return; }
     if (!r || !r.ok || !Array.isArray(r.spaces)) return;
     if (r.cls) applyClass(r.cls);
     sharedLoaded = true;
@@ -1114,6 +1152,16 @@ function tick(){
     gcam.rotation.set(anim.overScene === roomScene ? -.02 : 0, anim.overScene === roomScene ? roomYaw(t) : 0, 0);
     renderer.autoClear = false; renderer.clearDepth(); renderer.render(anim.overScene, gcam); renderer.autoClear = true;
     anim.overScene.background = sb;
+  }
+  else if (state === 'fromSpace' && anim){
+    animateGallery(dt, t); renderer.render(galleryScene, camera);
+    if (anim.mix > 0){
+      var fm = spaceMesh.material; fm.transparent = true; fm.opacity = anim.mix;
+      var fb = spaceScene.background; spaceScene.background = null;
+      gcam.aspect = camera.aspect; gcam.fov = anim.sf; gcam.updateProjectionMatrix(); gcam.position.set(0, 1.6, 0); gcam.rotation.set(anim.sPitch, anim.sYaw, 0);
+      renderer.autoClear = false; renderer.clearDepth(); renderer.render(spaceScene, gcam); renderer.autoClear = true;
+      spaceScene.background = fb;
+    }
   }
   else if (state === 'gate') renderRoom(t);
   else renderer.render(spaceScene, camera);

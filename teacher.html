@@ -7,61 +7,85 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--night:#060817;--gold:#e8b94a;--gold-hi:#ffe3a1;--ink:#f7efdc;--mute:#b9b2d6;--glass:rgba(12,14,38,.82);--line:rgba(232,185,74,.45);--bad:#ffb4a2;--ok:#8fd19e;color-scheme:dark}
+:root{--night:#060817;--gold:#e8b94a;--gold-hi:#ffe3a1;--gold-lo:#9a6a1a;--ink:#f7efdc;--mute:#d8cfb4;--line:rgba(232,185,74,.45);--bad:#ffb4a2;--ok:#8fd19e;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--night);color:var(--ink);font-family:'Heebo','Segoe UI',Arial,sans-serif}
-body{min-height:100vh;background:radial-gradient(ellipse at 50% 0,#141838 0,var(--night) 60%)}
-main{max-width:900px;margin:0 auto;padding:28px 16px 40px}
-h1{font-weight:800;font-size:clamp(28px,4.5vw,44px);margin:0 0 4px;text-align:center;
-  background:linear-gradient(180deg,#fff6d6 0%,#f0c868 45%,#b9821f 70%,#f3d27c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{text-align:center;color:var(--mute);margin:0 auto 24px;max-width:560px;line-height:1.6}
-.box{background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:20px}
-.login{max-width:420px;margin:30px auto;display:grid;gap:14px;justify-items:center;text-align:center}
-.login p{margin:0;line-height:1.6}
-label{font-weight:700;display:grid;gap:6px}
-input[type=text]{font-family:inherit;font-size:16px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(20,14,6,.75);color:var(--ink);width:100%}
-button{font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;border-radius:999px;padding:9px 18px;min-height:44px;border:1px solid var(--gold)}
-.primary{background:linear-gradient(180deg,#ffe3a1,#e8b94a 55%,#b9821f);color:#3a2200;border-color:#b9821f}
-.ghost{background:transparent;color:var(--gold-hi)}
-.danger{background:transparent;color:var(--bad);border-color:rgba(255,180,162,.6)}
-.danger.armed{background:#7a2416;color:#fff}
-button:disabled{opacity:.55;cursor:default}
+body{min-height:100vh;background:linear-gradient(rgba(6,8,23,.74),rgba(6,8,23,.9)),url(wall.jpg) center top/440px repeat,var(--night);background-attachment:fixed}
+[hidden]{display:none!important}
+main{max-width:900px;margin:0 auto;padding:32px 16px 40px}
+.head{display:grid;justify-items:center;gap:10px;margin-bottom:22px}
+.emblem{width:92px;height:92px;border-radius:6px;display:block;box-shadow:0 0 0 2px #6a4510,0 0 28px rgba(232,185,74,.35),0 8px 18px rgba(0,0,0,.7)}
+h1{font-weight:800;font-size:clamp(30px,5vw,48px);margin:0;text-align:center;line-height:1.1;
+  background:linear-gradient(180deg,#fff6d6 0%,#f0c868 45%,#b9821f 70%,#f3d27c 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(60,30,0,.9)) drop-shadow(0 0 14px rgba(232,185,74,.35))}
+.lead{text-align:center;color:var(--ink);margin:0 auto;max-width:580px;line-height:1.6;font-size:17px;text-shadow:0 1px 4px #000}
+/* metal plate, like the tiles */
+.box{position:relative;border-radius:8px;padding:24px 26px;border:2px solid #a8761c;
+  background:linear-gradient(180deg,rgba(30,18,6,.80),rgba(14,8,3,.90)),url(panel.jpg) center/cover,#1b1207;
+  box-shadow:inset 0 0 0 1px rgba(255,227,161,.22),inset 0 0 50px rgba(0,0,0,.65),0 12px 30px rgba(0,0,0,.65)}
+.box::before{content:"";position:absolute;inset:7px;pointer-events:none;border:1px solid rgba(232,185,74,.35);border-radius:4px;
+  background:radial-gradient(circle,#ffe3a1 0,#c08a2a 2.5px,#5a3a0c 4.5px,transparent 5.5px) 0 0/11px 11px no-repeat,
+             radial-gradient(circle,#ffe3a1 0,#c08a2a 2.5px,#5a3a0c 4.5px,transparent 5.5px) 100% 0/11px 11px no-repeat,
+             radial-gradient(circle,#ffe3a1 0,#c08a2a 2.5px,#5a3a0c 4.5px,transparent 5.5px) 0 100%/11px 11px no-repeat,
+             radial-gradient(circle,#ffe3a1 0,#c08a2a 2.5px,#5a3a0c 4.5px,transparent 5.5px) 100% 100%/11px 11px no-repeat}
+.box > *{position:relative}
+.login{max-width:440px;margin:30px auto;display:grid;gap:16px;justify-items:center;text-align:center}
+.login p{margin:0;line-height:1.6;font-size:17px}
+label{font-weight:700;display:grid;gap:6px;color:var(--gold-hi)}
+input[type=text]{font-family:inherit;font-size:16px;padding:11px 18px;border-radius:999px;border:1px solid rgba(232,185,74,.6);background:rgba(20,14,6,.8);color:var(--ink);width:100%;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+input[type=text]::placeholder{color:#a99f86}
+/* the same gold and bronze buttons as the tunnel */
+button{font-family:inherit;cursor:pointer}
+.primary,.ghost,.danger{appearance:none;background:none;border-style:solid;border-color:transparent;border-width:0 28px;border-radius:0;
+  min-height:52px;padding:9px 6px 11px;font-weight:800;font-size:16px;line-height:1.2;transition:filter .2s,transform .2s}
+.primary{border-image:url(btn-gold.png) 0 150 fill / 0 28px / 0 stretch;color:#3a2200;text-shadow:0 1px 0 rgba(255,244,214,.7)}
+.ghost,.danger{border-image:url(btn-bronze.png) 0 130 fill / 0 28px / 0 stretch;color:var(--gold-hi);text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.danger{color:#ffd2c6}
+.danger.armed{filter:sepia(1) hue-rotate(-35deg) saturate(3) brightness(.9);color:#fff}
+.primary:hover,.ghost:hover,.danger:hover{filter:brightness(1.15);transform:translateY(-1px)}
+button:disabled{filter:grayscale(.6) brightness(.75)!important;cursor:default;transform:none!important}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
-.who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--mute)}
-.status{text-align:center;min-height:1.5em;color:var(--gold-hi);margin:0 0 12px}
+.who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--ink);text-shadow:0 1px 4px #000}
+.status{text-align:center;min-height:1.5em;color:var(--gold-hi);margin:0 0 12px;font-weight:700;text-shadow:0 1px 4px #000}
 .err{color:var(--bad)}
-.create{display:grid;grid-template-columns:1fr 1.4fr auto;gap:12px;align-items:end;margin-bottom:22px}
-.create h2{grid-column:1/-1;margin:0;font-size:20px;color:var(--gold-hi)}
-.list{display:grid;gap:16px}
-.cls h3{margin:0;font-size:22px;color:var(--gold-hi)}
+.create{display:grid;grid-template-columns:1fr 1.4fr auto;gap:14px;align-items:end;margin-bottom:24px}
+h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,185,74,.4),0 2px 0 var(--gold-lo)}
+.create h2{grid-column:1/-1;margin:0;font-size:22px}
+.list{display:grid;gap:20px}
+.cls h3{margin:0;font-size:26px}
 .cls .sub{margin:2px 0 0;color:var(--mute)}
-.linkRow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.linkRow{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;align-items:center}
 .linkRow input{flex:1 1 260px;direction:ltr;text-align:left;font-size:14px}
+.linkRow a{color:var(--gold-hi);font-weight:700}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.badge{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:rgba(232,185,74,.18);color:var(--gold-hi)}
-.badge.lock{background:#5a2a14;color:#ffd7c4}
-.badge.wait{background:var(--gold-hi);color:#3a2200}
-.ev.waiting{background:rgba(232,185,74,.08);border-radius:12px;padding:12px}
+.badge{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 12px;background:rgba(232,185,74,.18);color:var(--gold-hi);border:1px solid rgba(232,185,74,.4)}
+.badge.lock{background:#5a2a14;color:#ffd7c4;border-color:#a0502a}
+.badge.wait{background:linear-gradient(180deg,#ffe3a1,#e8b94a);color:#3a2200;border-color:#b9821f}
 .edit{display:grid;grid-template-columns:1fr 1.4fr auto;gap:10px;align-items:end;margin-top:12px}
-.events{display:grid;gap:12px;margin-top:14px}
-.ev{display:grid;grid-template-columns:minmax(0,200px) 1fr;gap:12px;align-items:start;border-top:1px solid rgba(232,185,74,.2);padding-top:12px}
-.thumb{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:10px;background:#0c0e26;border:1px solid rgba(232,185,74,.3);display:block}
-.ev h4{margin:0;font-size:17px;color:var(--gold-hi)}
+.events{display:grid;gap:12px;margin-top:16px}
+.ev{display:grid;grid-template-columns:minmax(0,200px) 1fr;gap:14px;align-items:start;border-top:1px solid rgba(232,185,74,.25);padding-top:14px}
+.ev.waiting{background:rgba(232,185,74,.10);border:1px solid rgba(232,185,74,.4);border-radius:8px;padding:12px}
+.thumb{width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:6px;background:#0c0e26;border:2px solid #8a5f18;display:block;box-shadow:0 4px 10px rgba(0,0,0,.6)}
+.ev h4{margin:0;font-size:18px;color:var(--gold-hi)}
 .ev p{margin:3px 0 0;font-size:14px;line-height:1.5}
 .ev .st{color:var(--mute)}
 .empty{color:var(--mute);margin:8px 0 0}
-.credit{text-align:center;font-size:12px;opacity:.72;margin-top:40px;line-height:1.8;font-weight:300}
-.credit a{color:inherit}
-@media (max-width:640px){.create,.edit{grid-template-columns:1fr}.ev{grid-template-columns:1fr}}
+.credit{text-align:center;font-size:12px;opacity:.8;margin-top:40px;line-height:1.8;font-weight:300;text-shadow:0 1px 3px #000}
+.credit a{color:var(--gold-hi)}
+@media (max-width:640px){.create,.edit{grid-template-columns:1fr}.ev{grid-template-columns:1fr}.box{padding:22px 18px}}
+@media (prefers-reduced-motion:reduce){.primary,.ghost,.danger{transition:none}}
 </style>
 </head>
 <body>
 <main>
-  <h1>מנהרת הזמן למורים</h1>
-  <p class="lead">פותחים מנהרת זמן פרטית לכיתה ושולחים לתלמידים קישור. רק מי שנכנס בקישור רואה את האירועים של הכיתה ויכול להוסיף אליה. אירוע מופיע לכיתה אחרי שאתם מאשרים אותו כאן.</p>
+  <header class="head">
+    <img class="emblem" src="tile.jpg" alt="">
+    <h1>מנהרת הזמן למורים</h1>
+  <p class="lead">פותחים מרחב זמן פרטי ושולחים לתלמידים קישור. רק מי שנכנס בקישור רואה את האירועים של מרחב הזמן ויכול להוסיף לו. אירוע מופיע במרחב הזמן אחרי שאתם מאשרים אותו כאן.</p>
+  </header>
 
   <section class="box login" id="login">
-    <p>כדי לפתוח כיתה, התחברו עם חשבון גוגל.</p>
+    <p>כדי לפתוח מרחב זמן, התחברו עם חשבון גוגל.</p>
     <div id="gbtn"></div>
     <p class="err" id="loginErr" role="alert" hidden></p>
   </section>
@@ -71,14 +95,14 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     <p class="status" id="status" role="status" aria-live="polite"></p>
 
     <form class="box create" id="create">
-      <h2>כיתה חדשה</h2>
-      <label for="cName">שם הכיתה
-        <input type="text" id="cName" maxlength="40" required placeholder="למשל: ח'2">
+      <h2>מרחב זמן חדש</h2>
+      <label for="cName">שם מרחב הזמן
+        <input type="text" id="cName" maxlength="40" required placeholder="למשל: ח'2 היסטוריה">
       </label>
       <label for="cTitle">כותרת (לא חובה)
         <input type="text" id="cTitle" maxlength="80" placeholder="למשל: מבית שני ועד ימינו">
       </label>
-      <button class="primary" type="submit" id="cBtn">פתיחת כיתה</button>
+      <button class="primary" type="submit" id="cBtn">פתיחת מרחב זמן</button>
     </form>
 
     <div class="list" id="list"></div>
@@ -108,10 +132,10 @@ function post(body){
 function say(t, bad){ var s = $('status'); s.textContent = t || ''; s.classList.toggle('err', !!bad); }
 function errText(r){
   var e = r && r.error;
-  if (e === 'too_many') return 'אפשר לפתוח עד 3 כיתות. אפשר לשנות שם לכיתה קיימת ולהשתמש בה שוב.';
+  if (e === 'too_many') return 'אפשר לפתוח עד 3 מרחבי זמן. אפשר לשנות שם למרחב קיים ולהשתמש בו שוב.';
   if (e === 'no_client_id') return 'ההתחברות עם גוגל עוד לא הוגדרה בסקריפט (GOOGLE_CLIENT_ID).';
-  if (e === 'missing') return 'כתבו שם לכיתה.';
-  if (e === 'unknown_action') return 'הסקריפט בגיליון עוד לא עודכן לגרסה עם כיתות.';
+  if (e === 'missing') return 'כתבו שם למרחב הזמן.';
+  if (e === 'unknown_action') return 'הסקריפט בגיליון עוד לא עודכן לגרסה עם מרחבי זמן.';
   return 'משהו לא עבד. נסו שוב בעוד רגע.';
 }
 function classLink(id){ return location.origin + location.pathname.replace(/[^\/]*$/, '') + '?class=' + id; }
@@ -138,7 +162,7 @@ function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.cla
 
 function render(){
   var list = $('list'); list.textContent = '';
-  if (!classes.length){ list.appendChild(el('p', 'empty', 'עוד אין כיתות. פתחו את הראשונה למעלה.')); return; }
+  if (!classes.length){ list.appendChild(el('p', 'empty', 'עוד אין מרחבי זמן. פתחו את הראשון למעלה.')); return; }
   classes.forEach(function(c){ list.appendChild(card(c)); });
 }
 
@@ -152,13 +176,13 @@ function card(c){
   if (c.locked) info.appendChild(el('span', 'badge lock', 'ההעלאות נעולות'));
   box.appendChild(info);
 
-  var lr = el('div', 'linkRow'), inp = el('input'); inp.type = 'text'; inp.readOnly = true; inp.value = classLink(c.id); inp.setAttribute('aria-label', 'הקישור לכיתה ' + c.name);
+  var lr = el('div', 'linkRow'), inp = el('input'); inp.type = 'text'; inp.readOnly = true; inp.value = classLink(c.id); inp.setAttribute('aria-label', 'הקישור למרחב ' + c.name);
   var copy = el('button', 'primary', 'העתקת הקישור לתלמידים'); copy.type = 'button';
   copy.addEventListener('click', function(){
     var ok = function(){ say('הקישור של ' + c.name + ' הועתק. שלחו אותו לתלמידים.'); };
     try { navigator.clipboard.writeText(inp.value).then(ok, function(){ inp.select(); say('לחצו Ctrl+C כדי להעתיק.'); }); } catch(e){ inp.select(); say('לחצו Ctrl+C כדי להעתיק.'); }
   });
-  var open = el('a', '', 'פתיחה'); open.href = inp.value; open.target = '_blank'; open.rel = 'noopener'; open.style.cssText = 'color:var(--gold-hi);align-self:center';
+  var open = el('a', '', 'פתיחה'); open.href = inp.value; open.target = '_blank'; open.rel = 'noopener'; 
   lr.appendChild(inp); lr.appendChild(copy); lr.appendChild(open); box.appendChild(lr);
 
   var actions = el('div', 'row');
@@ -169,11 +193,11 @@ function card(c){
       .catch(function(r){ lockB.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
   });
   var editB = el('button', 'ghost', 'עריכת שם וכותרת'); editB.type = 'button';
-  var evB = el('button', 'ghost', 'אירועי הכיתה'); evB.type = 'button'; evB.setAttribute('aria-expanded', 'false');
+  var evB = el('button', 'ghost', 'האירועים במרחב'); evB.type = 'button'; evB.setAttribute('aria-expanded', 'false');
   actions.appendChild(evB); actions.appendChild(lockB); actions.appendChild(editB); box.appendChild(actions);
 
   var edit = el('form', 'edit'); edit.hidden = true;
-  var n = el('input'); n.type = 'text'; n.maxLength = 40; n.value = c.name; n.required = true; n.setAttribute('aria-label', 'שם הכיתה');
+  var n = el('input'); n.type = 'text'; n.maxLength = 40; n.value = c.name; n.required = true; n.setAttribute('aria-label', 'שם מרחב הזמן');
   var t = el('input'); t.type = 'text'; t.maxLength = 80; t.value = c.title; t.setAttribute('aria-label', 'כותרת');
   var save = el('button', 'primary', 'שמירה'); save.type = 'submit';
   edit.appendChild(n); edit.appendChild(t); edit.appendChild(save); box.appendChild(edit);
@@ -191,7 +215,7 @@ function card(c){
     post({ action: 't_events', cls: c.id }).then(function(r){
       if (!r || !r.ok) throw r;
       evBox.textContent = '';
-      if (!r.spaces.length){ evBox.appendChild(el('p', 'empty', 'עוד לא הועלו אירועים לכיתה הזו.')); return; }
+      if (!r.spaces.length){ evBox.appendChild(el('p', 'empty', 'עוד לא הועלו אירועים למרחב הזה.')); return; }
       r.spaces.sort(function(a, b){ return (b.status === 'ממתין') - (a.status === 'ממתין'); });
       r.spaces.forEach(function(s){ evBox.appendChild(eventRow(c, s)); });
     }).catch(function(r){ evBox.textContent = ''; if (r && r.error !== 'bad_token') evBox.appendChild(el('p', 'empty err', errText(r))); });
@@ -207,7 +231,7 @@ function eventRow(c, s){
   box.appendChild(el('h4', '', s.title || 'בלי שם'));
   var meta = [s.period, s.year].filter(Boolean).join(', '); if (meta) box.appendChild(el('p', '', meta));
   if (s.desc) box.appendChild(el('p', '', s.desc));
-  var st = s.status === 'מאושר' ? 'מופיע במנהרה של הכיתה' : s.status === 'נדחה' ? 'לא אושר' + (s.reason ? ': ' + s.reason : '') : 'מחכה לאישור שלכם';
+  var st = s.status === 'מאושר' ? 'מופיע במרחב הזמן' : s.status === 'נדחה' ? 'לא אושר' + (s.reason ? ': ' + s.reason : '') : 'מחכה לאישור שלכם';
   box.appendChild(el('p', 'st', 'הועלה על ידי ' + (s.creator || 'לא ידוע') + ' · ' + st));
   var acts = el('div', 'row');
   if (s.status === 'ממתין'){
@@ -215,7 +239,7 @@ function eventRow(c, s){
     ok.addEventListener('click', function(){
       ok.disabled = true;
       post({ action: 't_approve', cls: c.id, id: s.id }).then(function(r){ if (!r || !r.ok) throw r; s.status = 'מאושר'; c.waiting = Math.max(0, (c.waiting || 1) - 1);
-        row.replaceWith(eventRow(c, s)); say('האירוע אושר ויופיע לכיתה תוך כ-15 שניות.'); })
+        row.replaceWith(eventRow(c, s)); say('האירוע אושר ויופיע במרחב הזמן בעוד כמה שניות.'); })
         .catch(function(r){ ok.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
     });
     acts.appendChild(ok);
@@ -225,7 +249,7 @@ function eventRow(c, s){
     if (!del.classList.contains('armed')){ del.classList.add('armed'); del.textContent = 'ללחוץ שוב כדי למחוק';
       setTimeout(function(){ del.classList.remove('armed'); del.textContent = 'מחיקה'; }, 4000); return; }
     del.disabled = true;
-    post({ action: 't_remove', cls: c.id, id: s.id }).then(function(r){ if (!r || !r.ok) throw r; row.remove(); c.count = Math.max(0, (c.count || 1) - 1); if (s.status === 'ממתין') c.waiting = Math.max(0, (c.waiting || 1) - 1); say('האירוע נמחק מהמנהרה של הכיתה.'); })
+    post({ action: 't_remove', cls: c.id, id: s.id }).then(function(r){ if (!r || !r.ok) throw r; row.remove(); c.count = Math.max(0, (c.count || 1) - 1); if (s.status === 'ממתין') c.waiting = Math.max(0, (c.waiting || 1) - 1); say('האירוע נמחק ממרחב הזמן.'); })
       .catch(function(r){ del.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
   });
   acts.appendChild(del); box.appendChild(acts);
@@ -251,11 +275,11 @@ function pump(){
 
 $('create').addEventListener('submit', function(e){
   e.preventDefault();
-  var b = $('cBtn'); b.disabled = true; say('פותחים כיתה...');
+  var b = $('cBtn'); b.disabled = true; say('פותחים מרחב זמן...');
   post({ action: 't_create', name: $('cName').value, title: $('cTitle').value }).then(function(r){
     if (!r || !r.ok) throw r;
     classes.unshift(r.cls); $('cName').value = ''; $('cTitle').value = ''; render();
-    say('הכיתה ' + r.cls.name + ' נפתחה. העתיקו את הקישור ושלחו לתלמידים.');
+    say('מרחב הזמן ' + r.cls.name + ' נפתח. העתיקו את הקישור ושלחו לתלמידים.');
   }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
 });
 $('logout').addEventListener('click', function(){ signOut(''); });
