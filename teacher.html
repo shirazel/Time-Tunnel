@@ -50,6 +50,11 @@ a.ghost{display:inline-flex;align-items:center;text-decoration:none}
 .who{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--ink);text-shadow:0 1px 4px #000}
 .status{text-align:center;min-height:1.5em;color:var(--gold-hi);margin:0 0 12px;font-weight:700;text-shadow:0 1px 4px #000}
 .err{color:var(--bad)}
+.gate{text-align:center;margin:36px 0 30px}
+.primary.big{font-size:21px;min-height:62px;padding-inline:14px}
+.pulse{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{filter:drop-shadow(0 0 14px rgba(255,214,120,.85)) brightness(1.08)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
 .reg{display:grid;gap:14px;max-width:560px;margin:0 auto 24px}
 .reg h2{margin:0;font-size:22px}
 .regNote{margin:-6px 0 0;color:var(--mute)}
@@ -103,6 +108,8 @@ h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,18
     <div class="who"><span><span id="who"></span> · <button class="linkish" type="button" id="logout">התנתקות</button></span><a class="ghost" href="./">חזרה למנהרת הזמן</a></div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
 
+    <div class="gate" id="gateSign" hidden><button class="primary pulse big" id="openReg" type="button">פתיחת מרחב זמן</button></div>
+
     <form class="box reg" id="reg" hidden>
       <h2>כמה פרטים לפני שמתחילים</h2>
       <p class="regNote">הפרטים נשמרים אצל שירה ולא מוצגים באתר.</p>
@@ -117,7 +124,7 @@ h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,18
       </label>
       <label class="check"><input type="checkbox" id="rMsg"> אני מסכים/ה לקבל משירה רוט זליקוביץ הודעות ועדכונים על מנהרת הזמן ועל סדנאות. אפשר להפסיק בכל עת.</label>
       <label class="check"><input type="checkbox" id="rPrivacy" required> קראתי ואני מאשר/ת את <a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</label>
-      <button class="primary" type="submit" id="rBtn">המשך</button>
+      <button class="primary" type="submit" id="rBtn">שליחה</button>
     </form>
 
     <form class="box create" id="create">
@@ -182,8 +189,7 @@ function load(){
     $('login').hidden = true; $('app').hidden = false;
     $('who').textContent = 'מחוברים בתור ' + r.email;
     classes = r.classes || [];
-    var reg = r.registered === false; $('reg').hidden = !reg; $('create').hidden = reg; $('list').hidden = reg;
-    if (reg) try { $('rName').focus(); } catch(e){}
+    var reg = r.registered === false; $('gateSign').hidden = !reg; $('reg').hidden = true; $('create').hidden = reg; $('list').hidden = reg;
     render(); say('');
   });
 }
@@ -312,6 +318,7 @@ $('create').addEventListener('submit', function(e){
     say('מרחב הזמן ' + r.cls.name + ' נפתח. העתיקו את הקישור ושלחו לתלמידים.');
   }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
 });
+$('openReg').addEventListener('click', function(){ $('gateSign').hidden = true; $('reg').hidden = false; try { $('rName').focus(); } catch(e){} });
 $('reg').addEventListener('submit', function(e){
   e.preventDefault();
   if (!$('rPrivacy').checked){ say('כדי להמשיך צריך לאשר את מדיניות הפרטיות.', true); return; }
@@ -319,7 +326,7 @@ $('reg').addEventListener('submit', function(e){
   post({ action: 't_register', name: $('rName').value, school: $('rSchool').value, phone: $('rPhone').value, messages: $('rMsg').checked, privacy: true }).then(function(r){
     if (!r || !r.ok) throw r;
     $('reg').hidden = true; $('create').hidden = false; $('list').hidden = false; render();
-    say('תודה! עכשיו אפשר לפתוח מרחב זמן.'); try { $('cName').focus(); } catch(e){}
+    say('איזה כיף! ממשיכים. תנו שם למרחב הזמן שלכם.'); try { $('cName').focus(); } catch(e){}
   }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
 });
 $('logout').addEventListener('click', function(){ signOut(''); });
