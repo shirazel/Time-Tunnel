@@ -51,6 +51,7 @@ a.ghost{display:inline-flex;align-items:center;text-decoration:none}
 .status{text-align:center;min-height:1.5em;color:var(--gold-hi);margin:0 0 12px;font-weight:700;text-shadow:0 1px 4px #000}
 .err{color:var(--bad)}
 .gate{text-align:center;margin:36px 0 30px}
+.already{margin:18px 0 0;color:var(--ink);text-shadow:0 1px 4px #000}
 .primary.big{font-size:21px;min-height:62px;padding-inline:14px}
 .pulse{animation:pulse 2.4s ease-in-out infinite}
 @keyframes pulse{50%{filter:drop-shadow(0 0 14px rgba(255,214,120,.85)) brightness(1.08)}}
@@ -98,35 +99,38 @@ h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,18
   <p class="lead">פותחים מרחב זמן פרטי ושולחים לתלמידים קישור. התלמידים מעלים אירועים, ואירוע מופיע אחרי שאתם מאשרים אותו כאן. אירוע שאישרתם מופיע במרחב הזמן שלכם וגם במנהרה הכללית.</p>
   </header>
 
-  <section class="box login" id="login">
-    <p>כדי לפתוח מרחב זמן, התחברו עם חשבון גוגל.</p>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <div class="gate" id="gateSign" hidden>
+    <button class="primary pulse big" id="openReg" type="button">פתיחת מרחב זמן</button>
+    <p class="already">כבר נרשמתם? <button class="linkish" type="button" id="showLogin">להתחברות</button></p>
+  </div>
+
+  <form class="box reg" id="reg" hidden>
+    <h2>כמה פרטים לפני שמתחילים</h2>
+    <p class="regNote">הפרטים נשמרים אצל שירה ולא מוצגים באתר.</p>
+    <label for="rName">שם מלא
+      <input type="text" id="rName" maxlength="60" required autocomplete="name">
+    </label>
+    <label for="rSchool">בית ספר ויישוב
+      <input type="text" id="rSchool" maxlength="80" required autocomplete="organization">
+    </label>
+    <label for="rPhone">טלפון
+      <input type="text" id="rPhone" maxlength="20" inputmode="tel" autocomplete="tel" dir="ltr">
+    </label>
+    <label class="check"><input type="checkbox" id="rMsg"> אני מסכים/ה לקבל משירה רוט זליקוביץ הודעות ועדכונים על מנהרת הזמן ועל סדנאות. אפשר להפסיק בכל עת.</label>
+    <label class="check"><input type="checkbox" id="rPrivacy" required> קראתי ואני מאשר/ת את <a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</label>
+    <button class="primary" type="submit" id="rBtn">שליחה</button>
+  </form>
+
+  <section class="box login" id="login" hidden>
+    <p id="loginMsg">כדי לפתוח מרחב זמן, התחברו עם חשבון גוגל.</p>
     <div id="gbtn"></div>
     <p class="err" id="loginErr" role="alert" hidden></p>
   </section>
 
   <section id="app" hidden>
     <div class="who"><span><span id="who"></span> · <button class="linkish" type="button" id="logout">התנתקות</button></span><a class="ghost" href="./">חזרה למנהרת הזמן</a></div>
-    <p class="status" id="status" role="status" aria-live="polite"></p>
-
-    <div class="gate" id="gateSign" hidden><button class="primary pulse big" id="openReg" type="button">פתיחת מרחב זמן</button></div>
-
-    <form class="box reg" id="reg" hidden>
-      <h2>כמה פרטים לפני שמתחילים</h2>
-      <p class="regNote">הפרטים נשמרים אצל שירה ולא מוצגים באתר.</p>
-      <label for="rName">שם מלא
-        <input type="text" id="rName" maxlength="60" required autocomplete="name">
-      </label>
-      <label for="rSchool">בית ספר ויישוב
-        <input type="text" id="rSchool" maxlength="80" required autocomplete="organization">
-      </label>
-      <label for="rPhone">טלפון
-        <input type="text" id="rPhone" maxlength="20" inputmode="tel" autocomplete="tel" dir="ltr">
-      </label>
-      <label class="check"><input type="checkbox" id="rMsg"> אני מסכים/ה לקבל משירה רוט זליקוביץ הודעות ועדכונים על מנהרת הזמן ועל סדנאות. אפשר להפסיק בכל עת.</label>
-      <label class="check"><input type="checkbox" id="rPrivacy" required> קראתי ואני מאשר/ת את <a href="privacy.html" target="_blank" rel="noopener">מדיניות הפרטיות</a>.</label>
-      <button class="primary" type="submit" id="rBtn">שליחה</button>
-    </form>
-
     <form class="box create" id="create">
       <h2>מרחב זמן חדש</h2>
       <label for="cName">שם מרחב הזמן
@@ -177,20 +181,35 @@ function classLink(id){ return location.origin + location.pathname.replace(/[^\/
 function signOut(msg){
   token = ''; try { sessionStorage.removeItem('ttTeacher'); } catch(e){}
   try { google.accounts.id.disableAutoSelect(); } catch(e){}
-  $('app').hidden = true; $('login').hidden = false;
+  $('app').hidden = true; $('reg').hidden = true;
+  $('login').hidden = true; if (msg) openLogin(); $('gateSign').hidden = !!msg; $('loginMsg').textContent = 'כדי לפתוח מרחב זמן, התחברו עם חשבון גוגל.';
   var le = $('loginErr'); le.textContent = msg || ''; le.hidden = !msg;
 }
+/* the details form comes first; they are kept here until the teacher signs in with Google */
+var pendingReg = null;
+try { pendingReg = JSON.parse(sessionStorage.getItem('ttRegPending') || 'null'); } catch(e){}
+function regData(){ return { action: 't_register', name: $('rName').value, school: $('rSchool').value, phone: $('rPhone').value, messages: $('rMsg').checked, privacy: true }; }
+function showApp(){ $('gateSign').hidden = true; $('reg').hidden = true; $('login').hidden = true; $('app').hidden = false; $('create').hidden = false; $('list').hidden = false; render(); }
 
 function load(){
   say('טוענים...');
   return post({ action: 't_classes' }).then(function(r){
     if (!r || !r.ok) throw r;
     try { sessionStorage.setItem('ttTeacher', token); } catch(e){}
-    $('login').hidden = true; $('app').hidden = false;
     $('who').textContent = 'מחוברים בתור ' + r.email;
     classes = r.classes || [];
-    var reg = r.registered === false; $('gateSign').hidden = !reg; $('reg').hidden = true; $('create').hidden = reg; $('list').hidden = reg;
-    render(); say('');
+    if (r.registered !== false){ showApp(); say(''); return; }
+    if (pendingReg){
+      var d = pendingReg; d.action = 't_register';
+      return post(d).then(function(q){
+        if (!q || !q.ok) throw q;
+        pendingReg = null; try { sessionStorage.removeItem('ttRegPending'); } catch(e){}
+        showApp(); say('איזה כיף! ממשיכים. תנו שם למרחב הזמן שלכם.'); try { $('cName').focus(); } catch(e){}
+      });
+    }
+    // signed in but never filled the details: show the form now
+    $('gateSign').hidden = true; $('login').hidden = true; $('app').hidden = false; $('create').hidden = true; $('list').hidden = true; $('reg').hidden = false; say('');
+    try { $('rName').focus(); } catch(e){}
   });
 }
 
@@ -319,14 +338,21 @@ $('create').addEventListener('submit', function(e){
   }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
 });
 $('openReg').addEventListener('click', function(){ $('gateSign').hidden = true; $('reg').hidden = false; try { $('rName').focus(); } catch(e){} });
+$('showLogin').addEventListener('click', function(){ $('gateSign').hidden = true; openLogin(); });
 $('reg').addEventListener('submit', function(e){
   e.preventDefault();
   if (!$('rPrivacy').checked){ say('כדי להמשיך צריך לאשר את מדיניות הפרטיות.', true); return; }
+  if (!$('rName').value.trim() || !$('rSchool').value.trim()){ say('כתבו שם ובית ספר.', true); return; }
+  if (!token){
+    pendingReg = regData(); try { sessionStorage.setItem('ttRegPending', JSON.stringify(pendingReg)); } catch(e){}
+    $('reg').hidden = true; openLogin(); say('');
+    $('loginMsg').textContent = 'איזה כיף! נשאר רק להתחבר עם חשבון גוגל, וממשיכים.';
+    return;
+  }
   var b = $('rBtn'); b.disabled = true; say('שומרים...');
-  post({ action: 't_register', name: $('rName').value, school: $('rSchool').value, phone: $('rPhone').value, messages: $('rMsg').checked, privacy: true }).then(function(r){
+  post(regData()).then(function(r){
     if (!r || !r.ok) throw r;
-    $('reg').hidden = true; $('create').hidden = false; $('list').hidden = false; render();
-    say('איזה כיף! ממשיכים. תנו שם למרחב הזמן שלכם.'); try { $('cName').focus(); } catch(e){}
+    showApp(); say('איזה כיף! ממשיכים. תנו שם למרחב הזמן שלכם.'); try { $('cName').focus(); } catch(e){}
   }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
 });
 $('logout').addEventListener('click', function(){ signOut(''); });
@@ -339,9 +365,13 @@ function initGoogle(){
   if (!GOOGLE_CLIENT_ID){ var le = $('loginErr'); le.textContent = 'ההתחברות עם גוגל עוד לא הוגדרה בדף הזה.'; le.hidden = false; return; }
   if (!window.google || !google.accounts){ setTimeout(initGoogle, 200); return; }
   google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onCredential });
-  google.accounts.id.renderButton($('gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'he' });
+  gReady = true; drawGBtn();
 }
-if (token) load().catch(function(){ signOut(''); });
+/* the Google button is drawn when its box is visible, so it gets its real size */
+var gReady = false;
+function drawGBtn(){ if (!gReady || $('login').hidden) return; $('gbtn').textContent = ''; google.accounts.id.renderButton($('gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'he' }); }
+function openLogin(){ $('login').hidden = false; drawGBtn(); }
+if (token) load().catch(function(){ signOut(''); }); else $('gateSign').hidden = false;
 initGoogle();
 })();
 </script>
