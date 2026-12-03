@@ -117,7 +117,8 @@ body.clean #spaceTop,body.clean #spaceBar,body.clean #tip{display:none!important
 .showUI svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .showUI[hidden]{display:none}
 .pendingBadge{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#3a2200;background:var(--gold-hi);border-radius:999px;padding:4px 12px}
-#copyPrompt{align-self:center;min-width:200px}
+#copyPrompt,#toUpload{align-self:center;min-width:200px}
+#haveImage{align-self:center}
 .pfFallback{direction:ltr;font-size:12px;min-height:90px}
 .drop{border:1px dashed rgba(232,185,74,.6);border-radius:14px;padding:clamp(8px,1.6vh,16px) 12px;text-align:center;display:grid;gap:12px;justify-items:center;cursor:pointer;transition:background .2s}
 .drop.over{background:rgba(232,185,74,.14);border-color:var(--gold-hi)}
@@ -241,17 +242,23 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
     <p class="saveNote" id="saveNote"></p>
     <p class="err" id="err" hidden></p>
     <input type="file" id="file" accept="image/*" hidden>
-    <button class="ghost" id="openPromptForm" type="button">עוד אין לכם תמונה? יוצרים פרומפט</button>
+    <button class="ghost" id="openPromptForm" type="button">אין לכם תמונה? יוצרים פרומפט</button>
   </div>
   <div class="card promptCard" id="promptCard" role="dialog" aria-labelledby="pfTitle" hidden>
   <button class="closeX" id="promptClose" type="button" aria-label="סגירה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg></button>
-  <h2 id="pfTitle">פרומפט לתמונת 360</h2>
-  <p>מלאו, העתיקו והדביקו. מומלץ ליצור ב-ChatGPT.</p>
-  <label for="pfPlace">לאן ולאיזו תקופה?
-    <input type="text" id="pfPlace" maxlength="120">
+  <h2 id="pfTitle">יוצרים תמונה למרחב</h2>
+  <p>ממלאים ומעתיקים את הפרומפט, יוצרים את התמונה ב-ChatGPT או ב-Gemini, וחוזרים להעלות אותה.</p>
+  <label for="pfPlace">איזה אירוע או מקום?
+    <input type="text" id="pfPlace" maxlength="40" placeholder="למשל: הכרזת המדינה בבית דיזנגוף">
+  </label>
+  <label for="pfPeriod">תקופה
+    <select id="pfPeriod"><option value="">בחרו תקופה</option></select>
+  </label>
+  <label for="pfYear">שנה או תקופה מדויקת
+    <input type="text" id="pfYear" maxlength="30" placeholder="למשל: 1948, או המאה ה-12">
   </label>
   <label for="pfAround">מה רואים מסביב?
-    <textarea id="pfAround" rows="3" maxlength="400"></textarea>
+    <textarea id="pfAround" rows="3" maxlength="300"></textarea>
   </label>
   <label for="pfMood">שעה ואווירה (לא חובה)
     <input type="text" id="pfMood" maxlength="120">
@@ -259,6 +266,8 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <button class="gold" id="copyPrompt" type="button">העתקת הפרומפט</button>
   <p class="saveNote" id="pfStatus" role="status"></p>
   <textarea id="pfFallback" class="pfFallback" readonly hidden aria-label="הפרומפט להעתקה"></textarea>
+  <button class="gold" id="toUpload" type="button" hidden>יצרתם תמונה? ממשיכים להעלאה</button>
+  <button class="ghost" id="haveImage" type="button">כבר יש לכם תמונה? העלאת תמונה קיימת</button>
 </div>
 </div>
 <button class="gold altar" id="altarBtn" type="button" hidden>הכניסו מרחב</button>
@@ -1034,7 +1043,7 @@ function bindUI(){
   var drop = $('drop'), file = $('file');
   var pickFile = function(){ if (saving) return; $('err').hidden = true; file.click(); };
   $('saveSpace').addEventListener('click', saveSpace);
-  [$('spacePeriod'), $('periodFilter')].forEach(function(sel){ PERIODS.forEach(function(p){ var o = document.createElement('option'); o.value = p; o.textContent = p; sel.appendChild(o); }); });
+  [$('spacePeriod'), $('periodFilter'), $('pfPeriod')].forEach(function(sel){ PERIODS.forEach(function(p){ var o = document.createElement('option'); o.value = p; o.textContent = p; sel.appendChild(o); }); });
   $('spacePeriod').addEventListener('change', updateSaveButton);
   $('spaceYear').addEventListener('input', updateSaveButton);
   $('spaceDescIn').addEventListener('input', updateSaveButton);
@@ -1056,21 +1065,32 @@ function bindUI(){
   });
   var PROMPT_TEMPLATE = 'A full 360-degree equirectangular panorama (photo sphere), exactly 2:1 aspect ratio, covering 360 degrees horizontally and 180 degrees vertically, like a VR or Google Street View photosphere. It must wrap seamlessly: the left edge and the right edge of the image are the same place and join perfectly, with no seam, no cut and no repeated objects, so it can be viewed as a closed 360 sphere. Do not make a wide flat panorama or a collage of several photos. The horizon is one straight line exactly at the vertical middle of the image; the ground curves and stretches across the bottom and the sky or ceiling stretches across the top, as in a spherical projection. I am standing in: [PLACE]. All around me, in every direction: [AROUND]. Time of day and atmosphere: [MOOD]. Wide, slightly distant view: I stand back in an open space at human eye level, and the people, buildings and objects are a few meters away from me, never close to the camera, so the whole scene is visible all around. Shot like a film still: real textures, natural practical light, subtle film grain. No text, no frame, no borders, not a flat photo. Content rules: this image is for a school history project for children. Show only a real historical place, event or period, faithful to its time, with nothing from a later era. It must be suitable for school: no graphic violence, no blood, injuries or dead bodies, no nudity or sexual content, no hateful or offensive symbols, no recognizable people of today, no selfies, no celebrities, no cartoon or game characters, no jokes or memes. If what I asked for is not historical or not suitable for school, do not create it and tell me why.';
   function buildPrompt(){
-    var place = $('pfPlace').value.trim(), around = $('pfAround').value.trim(), mood = $('pfMood').value.trim();
+    var place = [$('pfPlace').value.trim(), $('pfYear').value.trim(), $('pfPeriod').value].filter(Boolean).join(', '), around = $('pfAround').value.trim(), mood = $('pfMood').value.trim();
     var parts = PROMPT_TEMPLATE.split(/\[[^\]]*\]/);
     return parts[0] + place + parts[1] + (around || 'people, objects and buildings that fit the place and the period') + parts[2] + (mood || 'warm natural light') + (parts.slice(3).join(''));
   }
-  $('openPromptForm').addEventListener('click', function(){ $('note').hidden = true; $('promptCard').hidden = false; $('pfStatus').textContent = ''; $('pfFallback').hidden = true; setTimeout(function(){ try { $('pfPlace').focus(); } catch(e){} }, 60); });
-  $('promptClose').addEventListener('click', function(){ $('promptCard').hidden = true; if (fromLoader){ fromLoader = false; $('loader').classList.remove('prompting'); $('panel').hidden = true; $('panel').style.zIndex = ''; } else $('note').hidden = false; });
+  $('openPromptForm').addEventListener('click', function(){ $('note').hidden = true; $('promptCard').hidden = false; $('pfStatus').textContent = ''; $('pfFallback').hidden = true; $('toUpload').hidden = true; $('haveImage').hidden = fromLoader; setTimeout(function(){ try { $('pfPlace').focus(); } catch(e){} }, 60); });
+  $('promptClose').addEventListener('click', function(){ $('promptCard').hidden = true; if (fromLoader){ fromLoader = false; $('loader').classList.remove('prompting'); $('panel').hidden = true; $('panel').style.zIndex = ''; } else closeNote(); });
+  $('haveImage').addEventListener('click', showUploadForm);
+  // what was written for the prompt fills the event's details; they can still be changed
+  $('toUpload').addEventListener('click', function(){
+    if ($('pfPlace').value.trim()) $('spaceTitle').value = $('pfPlace').value.trim().slice(0, 40);
+    if ($('pfPeriod').value) $('spacePeriod').value = $('pfPeriod').value;
+    if ($('pfYear').value.trim()) $('spaceYear').value = $('pfYear').value.trim().slice(0, 30);
+    if ($('pfAround').value.trim()) $('spaceDescIn').value = $('pfAround').value.trim().slice(0, 300);
+    showUploadForm(); updateSaveButton();
+    setTimeout(function(){ try { $('creatorName').focus({ preventScroll: true }); } catch(e){} }, 80);
+  });
   // the same prompt card, opened from the first page, over its dark wall
   var fromLoader = false;
   $('loaderPrompt').addEventListener('click', function(){ fromLoader = true; $('loader').classList.add('prompting'); $('panel').style.zIndex = 30; $('panel').hidden = false; $('openPromptForm').click(); });
   $('copyPrompt').addEventListener('click', function(){
-    if (!$('pfPlace').value.trim()){ $('pfStatus').textContent = 'כתבו לאן ולאיזו תקופה.'; try { $('pfPlace').focus(); } catch(e){} return; }
-    if (hasBadWords($('pfPlace').value, $('pfAround').value, $('pfMood').value)){ $('pfStatus').textContent = BAD_MSG; $('pfFallback').hidden = true; return; }
+    var miss = !$('pfPlace').value.trim() ? 'pfPlace' : !$('pfPeriod').value ? 'pfPeriod' : !$('pfYear').value.trim() ? 'pfYear' : '';
+    if (miss){ $('pfStatus').textContent = miss === 'pfPlace' ? 'כתבו איזה אירוע או מקום.' : miss === 'pfPeriod' ? 'בחרו תקופה.' : 'כתבו שנה או תקופה מדויקת.'; try { $(miss).focus(); } catch(e){} return; }
+    if (hasBadWords($('pfPlace').value, $('pfYear').value, $('pfAround').value, $('pfMood').value)){ $('pfStatus').textContent = BAD_MSG; $('pfFallback').hidden = true; return; }
     var text = buildPrompt(), st = $('pfStatus');
-    var done = function(){ st.textContent = 'הפרומפט הועתק! הדביקו אותו ב-ChatGPT או ב-Gemini, ובחרו את יחס התמונה הרחב ביותר.'; $('pfFallback').hidden = true; };
-    var fallback = function(){ var fb = $('pfFallback'); fb.value = text; fb.hidden = false; fb.focus(); fb.select(); st.textContent = 'ההעתקה האוטומטית לא עבדה. הטקסט מסומן: לחצו Ctrl+C.'; };
+    var done = function(){ st.textContent = 'הפרומפט הועתק! הדביקו אותו ב-ChatGPT או ב-Gemini, ובחרו את יחס התמונה הרחב ביותר.' + (fromLoader ? '' : ' כשהתמונה מוכנה, שמרו אותה וחזרו לכאן.'); $('pfFallback').hidden = true; $('toUpload').hidden = fromLoader; };
+    var fallback = function(){ var fb = $('pfFallback'); fb.value = text; fb.hidden = false; fb.focus(); fb.select(); st.textContent = 'ההעתקה האוטומטית לא עבדה. הטקסט מסומן: לחצו Ctrl+C.'; $('toUpload').hidden = fromLoader; };
     try { navigator.clipboard.writeText(text).then(done, fallback); } catch(e){ fallback(); }
   });
 }
@@ -1100,7 +1120,9 @@ function renderRoom(t){
   if (state === 'gate') placeNote();
 }
 var noteOpen = false;
-function openNote(){ noteOpen = true; $('note').hidden = false; $('altarBtn').hidden = true; $('err').hidden = true; setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60); }
+/* adding an event starts with making the prompt; uploading a ready image is the second choice */
+function openNote(){ noteOpen = true; $('altarBtn').hidden = true; $('err').hidden = true; $('openPromptForm').click(); }
+function showUploadForm(){ noteOpen = true; $('promptCard').hidden = true; $('note').hidden = false; $('err').hidden = true; setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60); }
 function closeNote(){ noteOpen = false; $('note').hidden = true; $('promptCard').hidden = true; }
 /* inner opening of the painted frame in room.jpg, as fractions of the image */
 var FRAME = { u0: 772/1774, u1: 1003/1774, v0: 300/887, v1: 540/887 };
