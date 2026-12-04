@@ -119,6 +119,10 @@ body.clean #spaceTop,body.clean #spaceBar,body.clean #tip{display:none!important
 .pendingBadge{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#3a2200;background:var(--gold-hi);border-radius:999px;padding:4px 12px}
 #copyPrompt,#toUpload{align-self:center;min-width:200px}
 #haveImage{align-self:center}
+.infoCard{position:fixed;z-index:25;max-height:calc(100% - 140px)}
+.infoCard p{margin:0;line-height:1.6;white-space:pre-line}
+.infoCard a{color:var(--gold-hi);font-weight:700;align-self:center}
+.optional{font-weight:400;color:var(--mute)}
 .chooseCard .gold{align-self:stretch}
 .chooseHint{margin:-6px 0 4px;text-align:center}
 .pfFallback{direction:ltr;font-size:12px;min-height:90px}
@@ -203,10 +207,17 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <button class="ghost" id="backTunnel" type="button">חזרה למנהרה</button>
   <button class="ghost" id="spin" type="button" aria-pressed="true">סיבוב אוטומטי</button>
   <button class="ghost" id="full" type="button">מסך מלא</button>
+  <button class="ghost" id="moreInfo" type="button" hidden aria-controls="infoCard">מידע נוסף</button>
   <button class="ghost" id="hideUI" type="button">הסתרת כפתורים</button>
   <button class="ghost warn" id="removeSpace" type="button" hidden>מחיקת האירוע שלי</button>
 </div>
 <div class="tip" id="tip" hidden></div>
+<div class="card infoCard" id="infoCard" role="dialog" aria-labelledby="infoTitle" hidden>
+  <button class="closeX" id="infoClose" type="button" aria-label="סגירה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg></button>
+  <h2 id="infoTitle"></h2>
+  <p id="infoMore" hidden></p>
+  <a id="infoLink" target="_blank" rel="noopener noreferrer nofollow" hidden>לקריאה בוויקיפדיה</a>
+</div>
 <button class="showUI" id="showUI" type="button" aria-label="הצגת הכפתורים" title="הצגת הכפתורים" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <div class="tileLabel" id="tileLabel" hidden></div>
 
@@ -229,6 +240,14 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
     </label>
     <label for="spaceDescIn">תיאור קצר
       <textarea id="spaceDescIn" rows="2" maxlength="300" required aria-required="true"></textarea>
+    </label>
+    <label for="spaceMore">מה עוד כדאי לדעת? <span class="optional">(לא חובה)</span>
+      <textarea id="spaceMore" rows="3" maxlength="800" aria-describedby="moreHint"></textarea>
+      <span class="small" id="moreHint" style="font-weight:400">יופיע בכפתור "מידע נוסף" בתוך המרחב.</span>
+    </label>
+    <label for="spaceLink">קישור לוויקיפדיה <span class="optional">(לא חובה)</span>
+      <input type="url" id="spaceLink" maxlength="300" dir="ltr" autocomplete="off" placeholder="https://he.wikipedia.org/wiki/..." aria-describedby="linkHint">
+      <span class="small" id="linkHint" style="font-weight:400">אפשר להוסיף רק קישור לוויקיפדיה.</span>
     </label>
     <label for="creatorName">שם פרטי או כינוי
       <input type="text" id="creatorName" maxlength="30" required aria-required="true" autocomplete="off" aria-describedby="creatorHint">
@@ -768,7 +787,7 @@ function setClean(on){ document.body.classList.toggle('clean', !!on); $('showUI'
 function backToGallery(){
   setClean(false); $('arrival').hidden = true;
   $('altarBtn').hidden = true; $('toFrame').hidden = true; closeNote();
-  $('panel').hidden = true; $('spaceTop').hidden = true; $('tip').hidden = true;
+  $('panel').hidden = true; $('spaceTop').hidden = true; $('tip').hidden = true; $('infoCard').hidden = true;
   var p = galleryPose || { z: 1.2, yaw: 0, pitch: 0 }, ot = openTile;
   // leaving a room we came into through its tile: pulled back out through the same little door
   if (!reduce && state === 'space' && ot && ot.userData.kind === 'space' && tiles.indexOf(ot) >= 0 && spaceMesh){ suckOut(ot, p); return; }
@@ -799,6 +818,7 @@ function openSpace(item, isShared){
   var meta = [item.period, item.year].filter(Boolean).join(', ');
   $('spaceMeta').textContent = meta; $('spaceMeta').hidden = !meta;
   $('spaceDesc').textContent = item.desc || ''; $('spaceDesc').hidden = !item.desc;
+  $('infoCard').hidden = true; $('moreInfo').hidden = !(item.more || item.link);
   $('spacePending').hidden = !item.pending; $('spacePending').textContent = item.rejected ? 'לא אושר' + (item.reason ? ': ' + item.reason : '') + '. רק אתם רואים אותו.' : CLASS_ID ? 'מחכה לאישור המורה. רק אתם רואים אותו כרגע.' : 'בבדיקה. רק אתם רואים אותו כרגע.';
   $('spaceTop').hidden = !item.title; $('busy').hidden = true;
   removeArmed = false; var rm = $('removeSpace'); rm.classList.remove('armed'); rm.textContent = 'מחיקת האירוע שלי';
@@ -866,9 +886,10 @@ function hasBadWords(){
   }
   return false;
 }
+var WIKI_RE = /^https:\/\/([a-z\-]{2,12}\.)?(m\.)?wikipedia\.org\/\S+$/i;
 var BAD_MSG = 'יש כאן מילה שלא מתאימה למנהרת הזמן. נסחו מחדש, בבקשה.';
 function saveSpace(){
-  if (hasBadWords($('spaceTitle').value, $('creatorName').value, $('spaceYear').value, $('spaceDescIn').value)){ showError(BAD_MSG); return; }
+  if (hasBadWords($('spaceTitle').value, $('creatorName').value, $('spaceYear').value, $('spaceDescIn').value, $('spaceMore').value)){ showError(BAD_MSG); return; }
   var title = $('spaceTitle').value.trim().slice(0, 40);
   if (!title){ showError('כתבו שם למרחב. השם יופיע על האריח ובתוך המרחב.'); try { $('spaceTitle').focus(); } catch(e){} return; }
   if (window.ttPrivacyOk && !ttPrivacyOk()){ showError('לפני ההעלאה צריך לאשר את מדיניות הפרטיות, בהודעה בתחתית המסך.'); ttPrivacyAsk(); return; }
@@ -878,6 +899,8 @@ function saveSpace(){
   if (!period){ showError('בחרו תקופה לאירוע.'); try { $('spacePeriod').focus(); } catch(e){} return; }
   if (!year){ showError('כתבו שנה או תקופה מדויקת.'); try { $('spaceYear').focus(); } catch(e){} return; }
   if (!desc){ showError('כתבו תיאור קצר של האירוע.'); try { $('spaceDescIn').focus(); } catch(e){} return; }
+  var more = $('spaceMore').value.trim().slice(0, 800), link = $('spaceLink').value.trim();
+  if (link && !WIKI_RE.test(link)){ showError('אפשר להוסיף רק קישור לוויקיפדיה, שמתחיל ב-https:// ויש בו wikipedia.org.'); try { $('spaceLink').focus(); } catch(e){} return; }
   if (!pendingFile){ showError('בחרו תמונה לאירוע.'); return; }
   saving = true; updateSaveButton(); $('err').hidden = true;
   var busy = $('busy'); busy.textContent = 'שולחים את האירוע...'; busy.hidden = false;
@@ -889,14 +912,14 @@ function saveSpace(){
   loadImage(url).then(function(im){
     URL.revokeObjectURL(url);
     var c = toPanoCanvas(im, true);
-    if (!canShare){ var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles(); done(it, false); return; }
+    if (!canShare){ var it = { title: title, creator: creator, period: period, year: year, desc: desc, more: more, link: link, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles(); done(it, false); return; }
     busy.textContent = CLASS_ID ? 'שולחים את האירוע למורה...' : 'שולחים ובודקים את האירוע... זה לוקח כמה שניות';
     var send = c.width > 4096 ? shrink(c, 4096) : c, data = send.toDataURL('image/jpeg', .85).split(',')[1];
-    fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ title: title, creator: creator, period: period, year: year, desc: desc, data: data, cls: CLASS_ID }) })
+    fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ title: title, creator: creator, period: period, year: year, desc: desc, more: more, link: link, data: data, cls: CLASS_ID }) })
       .then(function(r){ return r.json(); })
       .then(function(r){
         if (!r || !r.ok) throw r;
-        var it = { id: String(r.id), title: title, creator: creator, period: period, year: year, desc: desc, pending: r.status === 'ממתין' || r.status === 'נדחה', rejected: r.status === 'נדחה', reason: String(r.reason || '').slice(0, 200), canvas: c }; canvasCache[it.id] = c;
+        var it = { id: String(r.id), title: title, creator: creator, period: period, year: year, desc: desc, more: more, link: link, pending: r.status === 'ממתין' || r.status === 'נדחה', rejected: r.status === 'נדחה', reason: String(r.reason || '').slice(0, 200), canvas: c }; canvasCache[it.id] = c;
         if (r.key) setKey(it.id, String(r.key));
         if (it.pending){ mine.unshift(it); mineSig = ''; } else { shared.unshift(it); listSig = ''; }
         rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? (CLASS_ID ? 'האירוע נשלח למורה. אחרי האישור הוא יופיע במרחב הזמן ובמנהרה הכללית.' : 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.') : '');
@@ -908,7 +931,7 @@ function saveSpace(){
   }).catch(function(){ URL.revokeObjectURL(url); saving = false; updateSaveButton(); busy.hidden = true; showError('לא הצלחנו לפתוח את התמונה. שמרו אותה מחדש כ-JPG או PNG ונסו שוב.'); });
 }
 function afterAdd(item, isShared){
-  $('spaceTitle').value = ''; $('spaceYear').value = ''; $('spaceDescIn').value = ''; $('spacePeriod').value = ''; closeOpenTile();
+  $('spaceTitle').value = ''; $('spaceYear').value = ''; $('spaceDescIn').value = ''; $('spaceMore').value = ''; $('spaceLink').value = ''; $('spacePeriod').value = ''; closeOpenTile();
   openSpace(item, isShared);
 }
 function removeCurrent(){
@@ -936,7 +959,7 @@ function shrink(c, W){ var o = canvas(W, W/2); o.getContext('2d').drawImage(c, 0
 function getJSON(url){ return fetch(url).then(function(r){ if (!r.ok) throw r.status; return r.json(); }); }
 function postJSON(body){ return fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ if (!r.ok) throw r.status; return r.json(); }); }
 function toItem(s, old){ var it = { id: String(s.id), title: String(s.title || '').slice(0, 60), creator: String(s.creator || '').slice(0, 40),
-  period: String(s.period || ''), year: String(s.year || '').slice(0, 30), desc: String(s.desc || '').slice(0, 300), pending: s.status === 'ממתין' || s.status === 'נדחה', rejected: s.status === 'נדחה', reason: String(s.reason || '').slice(0, 200) };
+  period: String(s.period || ''), year: String(s.year || '').slice(0, 30), desc: String(s.desc || '').slice(0, 300), more: String(s.more || '').slice(0, 800), link: WIKI_RE.test(String(s.link || '')) ? String(s.link) : '', pending: s.status === 'ממתין' || s.status === 'נדחה', rejected: s.status === 'נדחה', reason: String(s.reason || '').slice(0, 200) };
   if (old && old.canvas) it.canvas = old.canvas; return it; }
 /* your own events (also the ones waiting for approval), found by the removal keys kept in this browser */
 function refreshMine(){
@@ -961,7 +984,7 @@ function refreshShared(){
     sharedLoaded = true;
     var old = {}; shared.forEach(function(s){ old[s.id] = s; });
     var next = r.spaces.map(function(s){ return toItem(s, old[String(s.id)]); });
-    var sig = next.map(function(s){ return s.id + ':' + s.title + ':' + s.creator + ':' + s.period + ':' + s.year; }).join('|');
+    var sig = next.map(function(s){ return s.id + ':' + s.title + ':' + s.creator + ':' + s.period + ':' + s.year + ':' + s.more.length + ':' + s.link; }).join('|');
     if (sig === listSig) return; listSig = sig; shared = next;
     if (galleryScene && state !== 'toSpace') rebuildTiles();
     prefetchRooms();
@@ -1046,6 +1069,8 @@ function bindUI(){
   $('spin').addEventListener('click', function(){ setSpin(!autoSpin); });
   $('removeSpace').addEventListener('click', removeCurrent);
   $('hideUI').addEventListener('click', function(){ setClean(true); });
+  $('moreInfo').addEventListener('click', function(){ var it = current && current.item; if (!it) return; $('infoTitle').textContent = it.title || ''; $('infoMore').textContent = it.more || ''; $('infoMore').hidden = !it.more; var a = $('infoLink'); if (it.link && WIKI_RE.test(it.link)){ a.href = it.link; a.hidden = false; } else { a.removeAttribute('href'); a.hidden = true; } $('infoCard').hidden = false; setTimeout(function(){ try { $('infoClose').focus(); } catch(e){} }, 60); });
+  $('infoClose').addEventListener('click', function(){ $('infoCard').hidden = true; try { $('moreInfo').focus(); } catch(e){} });
   $('showUI').addEventListener('click', function(){ setClean(false); });
   window.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('clean')) setClean(false); });
   var full = $('full'); if (!document.documentElement.requestFullscreen) full.hidden = true;

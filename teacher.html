@@ -286,6 +286,8 @@ function eventRow(c, s){
   box.appendChild(el('h4', '', s.title || 'בלי שם'));
   var meta = [s.period, s.year].filter(Boolean).join(', '); if (meta) box.appendChild(el('p', '', meta));
   if (s.desc) box.appendChild(el('p', '', s.desc));
+  if (s.more) box.appendChild(el('p', '', 'מידע נוסף: ' + s.more));
+  if (s.link && /^https:\/\/([a-z\-]{2,12}\.)?(m\.)?wikipedia\.org\/\S+$/i.test(s.link)){ var ln = el('a', '', 'הקישור לוויקיפדיה'); ln.href = s.link; ln.target = '_blank'; ln.rel = 'noopener noreferrer nofollow'; var lp = el('p'); lp.appendChild(ln); box.appendChild(lp); }
   var st = s.status === 'מאושר' ? 'מופיע במרחב הזמן ובמנהרה הכללית' : s.status === 'נדחה' ? 'לא אושר' + (s.reason ? ': ' + s.reason : '') : 'מחכה לאישור שלכם';
   box.appendChild(el('p', 'st', 'הועלה על ידי ' + (s.creator || 'לא ידוע') + ' · ' + st));
   var acts = el('div', 'row');
