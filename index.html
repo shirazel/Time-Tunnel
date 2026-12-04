@@ -119,6 +119,8 @@ body.clean #spaceTop,body.clean #spaceBar,body.clean #tip{display:none!important
 .pendingBadge{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#3a2200;background:var(--gold-hi);border-radius:999px;padding:4px 12px}
 #copyPrompt,#toUpload{align-self:center;min-width:200px}
 #haveImage{align-self:center}
+.chooseCard .gold{align-self:stretch}
+.chooseHint{margin:-6px 0 4px;text-align:center}
 .pfFallback{direction:ltr;font-size:12px;min-height:90px}
 .drop{border:1px dashed rgba(232,185,74,.6);border-radius:14px;padding:clamp(8px,1.6vh,16px) 12px;text-align:center;display:grid;gap:12px;justify-items:center;cursor:pointer;transition:background .2s}
 .drop.over{background:rgba(232,185,74,.14);border-color:var(--gold-hi)}
@@ -243,6 +245,15 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
     <p class="err" id="err" hidden></p>
     <input type="file" id="file" accept="image/*" hidden>
     <button class="ghost" id="openPromptForm" type="button">אין לכם תמונה? יוצרים פרומפט</button>
+  </div>
+  <div class="card" id="chooseCard" role="dialog" aria-labelledby="chTitle" hidden>
+    <button class="closeX" id="chooseClose" type="button" aria-label="סגירה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg></button>
+    <h2 id="chTitle">מרחב חדש במנהרה</h2>
+    <p>כל מרחב הוא תמונת מרחב: תמונה רחבה של האירוע, שמסתובבים בתוכה. מאיפה מתחילים?</p>
+    <button class="gold" id="chooseHave" type="button">יש לנו כבר תמונת מרחב</button>
+    <p class="small chooseHint">ממלאים את פרטי האירוע ומעלים אותה.</p>
+    <button class="gold" id="chooseCreate" type="button">רוצים ליצור תמונת מרחב</button>
+    <p class="small chooseHint">ממלאים כמה פרטים, מקבלים פרומפט, ויוצרים אותה ב-ChatGPT או ב-Gemini.</p>
   </div>
   <div class="card promptCard" id="promptCard" role="dialog" aria-labelledby="pfTitle" hidden>
   <button class="closeX" id="promptClose" type="button" aria-label="סגירה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg></button>
@@ -816,7 +827,7 @@ function setSpin(on){ autoSpin = on; $('spin').setAttribute('aria-pressed', on ?
 function showGate(){
   var rm = roomMesh.material; rm.opacity = 1; rm.transparent = false;
   yaw = tYaw = 0; pitch = tPitch = 0; resetNote();
-  state = 'gate'; $('panel').hidden = false; $('note').hidden = true; noteOpen = false; showOnly('gateBar'); placeNote(); $('err').hidden = true; $('busy').hidden = true; $('spaceTop').hidden = true;
+  state = 'gate'; $('panel').hidden = false; $('note').hidden = true; $('chooseCard').hidden = true; noteOpen = false; showOnly('gateBar'); placeNote(); $('err').hidden = true; $('busy').hidden = true; $('spaceTop').hidden = true;
   $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במרחב הזמן ובמנהרה הכללית אחרי שהמורה יאשר אותו. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
   flashTo(0, 900); setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60);
   tip('לחצו על "הכניסו מרחב". אפשר גם לגרור ולהסתובב בחדר.', 6000);
@@ -1072,6 +1083,9 @@ function bindUI(){
   $('openPromptForm').addEventListener('click', function(){ $('note').hidden = true; $('promptCard').hidden = false; $('pfStatus').textContent = ''; $('pfFallback').hidden = true; $('toUpload').hidden = true; $('haveImage').hidden = fromLoader; setTimeout(function(){ try { $('pfPlace').focus(); } catch(e){} }, 60); });
   $('promptClose').addEventListener('click', function(){ $('promptCard').hidden = true; if (fromLoader){ fromLoader = false; $('loader').classList.remove('prompting'); $('panel').hidden = true; $('panel').style.zIndex = ''; } else closeNote(); });
   $('haveImage').addEventListener('click', showUploadForm);
+  $('chooseHave').addEventListener('click', showUploadForm);
+  $('chooseCreate').addEventListener('click', function(){ $('chooseCard').hidden = true; $('openPromptForm').click(); });
+  $('chooseClose').addEventListener('click', closeNote);
   // what was written for the prompt fills the event's details; they can still be changed
   $('toUpload').addEventListener('click', function(){
     if ($('pfPlace').value.trim()) $('spaceTitle').value = $('pfPlace').value.trim().slice(0, 40);
@@ -1121,9 +1135,9 @@ function renderRoom(t){
 }
 var noteOpen = false;
 /* adding an event starts with making the prompt; uploading a ready image is the second choice */
-function openNote(){ noteOpen = true; $('altarBtn').hidden = true; $('err').hidden = true; $('openPromptForm').click(); }
-function showUploadForm(){ noteOpen = true; $('promptCard').hidden = true; $('note').hidden = false; $('err').hidden = true; setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60); }
-function closeNote(){ noteOpen = false; $('note').hidden = true; $('promptCard').hidden = true; }
+function openNote(){ noteOpen = true; $('altarBtn').hidden = true; $('err').hidden = true; $('note').hidden = true; $('promptCard').hidden = true; $('chooseCard').hidden = false; setTimeout(function(){ try { $('chooseHave').focus({ preventScroll: true }); } catch(e){} }, 60); }
+function showUploadForm(){ noteOpen = true; $('promptCard').hidden = true; $('chooseCard').hidden = true; $('note').hidden = false; $('err').hidden = true; setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60); }
+function closeNote(){ noteOpen = false; $('note').hidden = true; $('promptCard').hidden = true; $('chooseCard').hidden = true; }
 /* inner opening of the painted frame in room.jpg, as fractions of the image */
 var FRAME = { u0: 772/1774, u1: 1003/1774, v0: 300/887, v1: 540/887 };
 var noteV = new THREE.Vector3();
