@@ -122,6 +122,13 @@ body.clean #spaceTop,body.clean #spaceBar,body.clean #tip{display:none!important
 .infoCard{position:fixed;z-index:25;max-height:calc(100% - 140px)}
 .infoCard p{margin:0;line-height:1.6;white-space:pre-line}
 .infoCard a{color:var(--gold-hi);font-weight:700;align-self:center}
+.infoCard h2{margin:0 36px 0 0}
+.infoMeta{font-weight:700;color:var(--gold-hi)}
+.infoBy{font-size:14px;color:var(--mute)}
+.aboutBtn{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;margin:10px auto 0;min-height:44px;padding:6px 16px;border-radius:999px;border:1px solid rgba(232,185,74,.75);background:rgba(14,10,4,.72);color:var(--gold-hi);font-family:var(--body);font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.aboutBtn:hover{background:rgba(40,28,10,.85)}.aboutBtn:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.aboutBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#spaceTop .aboutBtn{display:flex}
 .optional{font-weight:400;color:var(--mute)}
 .chooseCard .gold{align-self:stretch}
 .chooseHint{margin:-6px 0 4px;text-align:center}
@@ -184,7 +191,7 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <p class="classTag" id="classTag" hidden></p>
   <p class="sub" id="topSub">גררו כדי להסתכל סביב. בקצה ההיכל מחכה לכם דלת הזהב.</p>
 </div>
-<div class="top" id="spaceTop" hidden><p class="spaceTitle" id="spaceName"></p><p class="spaceMeta" id="spaceMeta" hidden></p><p class="spaceDesc" id="spaceDesc" hidden></p><p class="spaceBy" id="spaceBy" hidden></p><span class="pendingBadge" id="spacePending" hidden>בבדיקה. רק אתם רואים אותו כרגע.</span></div>
+<div class="top" id="spaceTop" hidden><p class="spaceTitle" id="spaceName"></p><p class="spaceMeta" id="spaceMeta" hidden></p><button class="aboutBtn" id="aboutBtn" type="button" aria-controls="infoCard"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2"/><path d="M10 9v5M10 6.2v.1"/></svg>על האירוע</button><span class="pendingBadge" id="spacePending" hidden>בבדיקה. רק אתם רואים אותו כרגע.</span></div>
 <div class="filterBar" id="filterBar" hidden role="search">
   <input type="search" id="search" placeholder="חיפוש אירוע, שנה או שם" aria-label="חיפוש אירועים">
   <select id="periodFilter" aria-label="סינון לפי תקופה"><option value="">כל התקופות</option></select>
@@ -207,7 +214,6 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <button class="ghost" id="backTunnel" type="button">חזרה למנהרה</button>
   <button class="ghost" id="spin" type="button" aria-pressed="true">סיבוב אוטומטי</button>
   <button class="ghost" id="full" type="button">מסך מלא</button>
-  <button class="ghost" id="moreInfo" type="button" hidden aria-controls="infoCard">מידע נוסף</button>
   <button class="ghost" id="hideUI" type="button">הסתרת כפתורים</button>
   <button class="ghost warn" id="removeSpace" type="button" hidden>מחיקת האירוע שלי</button>
 </div>
@@ -215,7 +221,10 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
 <div class="card infoCard" id="infoCard" role="dialog" aria-labelledby="infoTitle" hidden>
   <button class="closeX" id="infoClose" type="button" aria-label="סגירה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg></button>
   <h2 id="infoTitle"></h2>
+  <p class="infoMeta" id="infoMeta" hidden></p>
+  <p id="infoDesc" hidden></p>
   <p id="infoMore" hidden></p>
+  <p class="infoBy" id="infoBy" hidden></p>
   <a id="infoLink" target="_blank" rel="noopener noreferrer nofollow" hidden>לקריאה בוויקיפדיה</a>
 </div>
 <button class="showUI" id="showUI" type="button" aria-label="הצגת הכפתורים" title="הצגת הכפתורים" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -814,11 +823,9 @@ function openSpace(item, isShared){
   $('altarBtn').hidden = true; $('toFrame').hidden = true;
   current = { item: item, shared: isShared };
   $('spaceName').textContent = item.title || '';
-  $('spaceBy').textContent = item.creator ? 'הועלה על ידי ' + item.creator : ''; $('spaceBy').hidden = !item.creator;
   var meta = [item.period, item.year].filter(Boolean).join(', ');
   $('spaceMeta').textContent = meta; $('spaceMeta').hidden = !meta;
-  $('spaceDesc').textContent = item.desc || ''; $('spaceDesc').hidden = !item.desc;
-  $('infoCard').hidden = true; $('moreInfo').hidden = !(item.more || item.link);
+  $('infoCard').hidden = true; $('aboutBtn').hidden = !(item.desc || item.more || item.link || item.creator);
   $('spacePending').hidden = !item.pending; $('spacePending').textContent = item.rejected ? 'לא אושר' + (item.reason ? ': ' + item.reason : '') + '. רק אתם רואים אותו.' : CLASS_ID ? 'מחכה לאישור המורה. רק אתם רואים אותו כרגע.' : 'בבדיקה. רק אתם רואים אותו כרגע.';
   $('spaceTop').hidden = !item.title; $('busy').hidden = true;
   removeArmed = false; var rm = $('removeSpace'); rm.classList.remove('armed'); rm.textContent = 'מחיקת האירוע שלי';
@@ -1069,8 +1076,8 @@ function bindUI(){
   $('spin').addEventListener('click', function(){ setSpin(!autoSpin); });
   $('removeSpace').addEventListener('click', removeCurrent);
   $('hideUI').addEventListener('click', function(){ setClean(true); });
-  $('moreInfo').addEventListener('click', function(){ var it = current && current.item; if (!it) return; $('infoTitle').textContent = it.title || ''; $('infoMore').textContent = it.more || ''; $('infoMore').hidden = !it.more; var a = $('infoLink'); if (it.link && WIKI_RE.test(it.link)){ a.href = it.link; a.hidden = false; } else { a.removeAttribute('href'); a.hidden = true; } $('infoCard').hidden = false; setTimeout(function(){ try { $('infoClose').focus(); } catch(e){} }, 60); });
-  $('infoClose').addEventListener('click', function(){ $('infoCard').hidden = true; try { $('moreInfo').focus(); } catch(e){} });
+  $('aboutBtn').addEventListener('click', function(){ var it = current && current.item; if (!it) return; if (!$('infoCard').hidden){ $('infoCard').hidden = true; return; } $('infoTitle').textContent = it.title || ''; var meta = [it.period, it.year].filter(Boolean).join(', '); $('infoMeta').textContent = meta; $('infoMeta').hidden = !meta; $('infoDesc').textContent = it.desc || ''; $('infoDesc').hidden = !it.desc; $('infoBy').textContent = it.creator ? 'הועלה על ידי ' + it.creator : ''; $('infoBy').hidden = !it.creator; $('infoMore').textContent = it.more || ''; $('infoMore').hidden = !it.more; var a = $('infoLink'); if (it.link && WIKI_RE.test(it.link)){ a.href = it.link; a.hidden = false; } else { a.removeAttribute('href'); a.hidden = true; } $('infoCard').hidden = false; setTimeout(function(){ try { $('infoClose').focus(); } catch(e){} }, 60); });
+  $('infoClose').addEventListener('click', function(){ $('infoCard').hidden = true; try { $('aboutBtn').focus(); } catch(e){} });
   $('showUI').addEventListener('click', function(){ setClean(false); });
   window.addEventListener('keydown', function(e){ if (e.key === 'Escape' && document.body.classList.contains('clean')) setClean(false); });
   var full = $('full'); if (!document.documentElement.requestFullscreen) full.hidden = true;
