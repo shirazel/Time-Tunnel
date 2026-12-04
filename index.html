@@ -703,7 +703,7 @@ function ensureCanvas(item){
 }
 function openTileAnim(t){
   if (state !== 'gallery') return;
-  if (t.userData.kind === 'plus' && classLocked){ tip('ההעלאות למרחב הזמן הזה נעולות.', 5000); return; }
+  if (t.userData.kind === 'plus' && classLocked){ tip('ההעלאות למנהרה הזאת נעולות.', 5000); return; }
   // a door opens onto its room: fetch the room first, so the opening shows it
   var tu = t.userData;
   if (tu.kind === 'space' && tu.item && !tu.item.local && !tu.item.canvas){
@@ -761,7 +761,7 @@ function runAnim(dt){
     var burst = ease((k - .3)/.7);
     if (u.halo){ u.halo.material.opacity = Math.min(1, .2 + 1.2*burst); var hs = TILE*(1.8 + 9*burst*burst); u.halo.scale.set(hs, hs, 1); }
     flashTo(Math.max(0, (k - .55)/.45)*.97, 1);
-    if (k > .6 && $('arrival').hidden){ $('arrivalName').textContent = u.kind === 'plus' ? 'מצפה הזמן' : (u.item.title || 'מרחב זמן'); $('arrival').hidden = false; }
+    if (k > .6 && $('arrival').hidden){ $('arrivalName').textContent = u.kind === 'plus' ? 'מצפה הזמן' : (u.item.title || 'מרחב היסטורי'); $('arrival').hidden = false; }
     if (k >= 1){ anim = null;
       if (u.kind !== 'plus') openSpace(u.item, !u.item.local);
       else if (reduce) showGate();
@@ -848,7 +848,7 @@ function showGate(){
   var rm = roomMesh.material; rm.opacity = 1; rm.transparent = false;
   yaw = tYaw = 0; pitch = tPitch = 0; resetNote();
   state = 'gate'; $('panel').hidden = false; $('note').hidden = true; $('chooseCard').hidden = true; noteOpen = false; showOnly('gateBar'); placeNote(); $('err').hidden = true; $('busy').hidden = true; $('spaceTop').hidden = true;
-  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במרחב הזמן ובמנהרה הכללית אחרי שהמורה יאשר אותו. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
+  $('saveNote').textContent = canShare ? (CLASS_ID ? 'האירוע יופיע במנהרה של המורה ובמנהרה הכללית אחרי שהמורה יאשר אותו. עד אז רק אתם תראו אותו, ותוכלו למחוק אותו מהדפדפן הזה.' : 'האירוע יופיע במנהרה לכולם אחרי בדיקה קצרה. תוכלו למחוק אותו מהדפדפן הזה.') : 'האירוע יישמר רק במחשב שלכם, עד שתסגרו את הדף.';
   flashTo(0, 900); setTimeout(function(){ try { $('spaceTitle').focus({ preventScroll: true }); } catch(e){} }, 60);
   tip('לחצו על "הכניסו מרחב". אפשר גם לגרור ולהסתובב בחדר.', 6000);
 }
@@ -922,9 +922,9 @@ function saveSpace(){
         var it = { id: String(r.id), title: title, creator: creator, period: period, year: year, desc: desc, more: more, link: link, pending: r.status === 'ממתין' || r.status === 'נדחה', rejected: r.status === 'נדחה', reason: String(r.reason || '').slice(0, 200), canvas: c }; canvasCache[it.id] = c;
         if (r.key) setKey(it.id, String(r.key));
         if (it.pending){ mine.unshift(it); mineSig = ''; } else { shared.unshift(it); listSig = ''; }
-        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? (CLASS_ID ? 'האירוע נשלח למורה. אחרי האישור הוא יופיע במרחב הזמן ובמנהרה הכללית.' : 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.') : '');
+        rebuildTiles(); done(it, true, it.rejected ? 'האירוע לא אושר' + (it.reason ? ': ' + it.reason : '.') : it.pending ? (CLASS_ID ? 'האירוע נשלח למורה. אחרי האישור הוא יופיע במנהרה של המורה ובמנהרה הכללית.' : 'האירוע בבדיקה. כשהבדיקה תסתיים כולם יראו אותו במנהרה.') : '');
       }).catch(function(r){
-        if (r && r.error === 'class_locked'){ saving = false; updateSaveButton(); busy.hidden = true; classLocked = true; $('addSpace').hidden = true; showError('ההעלאות למרחב הזמן הזה נעולות.'); return; }
+        if (r && r.error === 'class_locked'){ saving = false; updateSaveButton(); busy.hidden = true; classLocked = true; $('addSpace').hidden = true; showError('ההעלאות למנהרה הזאת נעולות.'); return; }
         var it = { title: title, creator: creator, period: period, year: year, desc: desc, canvas: c, id: 'l' + Date.now() }; local.push(it); rebuildTiles();
         done(it, false, 'השליחה נכשלה. האירוע נשמר רק אצלכם, עד שתסגרו את הדף.');
       });
@@ -978,7 +978,7 @@ function refreshShared(){
   if (!SCRIPT_URL) return;
   refreshMine();
   getJSON(SCRIPT_URL + '?action=list' + (CLASS_ID ? '&class=' + CLASS_ID : '')).then(function(r){
-    if (r && r.error === 'no_class'){ if (!classMissing){ classMissing = true; tip('מרחב הזמן הזה לא נמצא. בדקו את הקישור עם המורה.', 9000); } return; }
+    if (r && r.error === 'no_class'){ if (!classMissing){ classMissing = true; tip('המנהרה הזאת לא נמצאה. בדקו את הקישור עם המורה.', 9000); } return; }
     if (!r || !r.ok || !Array.isArray(r.spaces)) return;
     if (r.cls) applyClass(r.cls);
     sharedLoaded = true;

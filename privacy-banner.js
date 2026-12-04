@@ -19,7 +19,7 @@
   document.head.appendChild(css);
   var box = document.createElement('div'); box.id = 'ttPrivacy'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'פרטיות');
   var p = document.createElement('p');
-  p.appendChild(document.createTextNode('האתר לא משתמש בעוגיות מעקב או פרסום. הוא שומר בדפדפן רק את מה שצריך כדי לעבוד. כדי להעלות אירוע או לפתוח מרחב זמן, אשרו את '));
+  p.appendChild(document.createTextNode('האתר לא משתמש בעוגיות מעקב או פרסום. הוא שומר בדפדפן רק את מה שצריך כדי לעבוד. כדי להעלות אירוע או לפתוח מנהרה, אשרו את '));
   var a = document.createElement('a'); a.href = 'privacy.html'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'מדיניות הפרטיות'; p.appendChild(a);
   p.appendChild(document.createTextNode('.'));
   var b = document.createElement('button'); b.type = 'button'; b.textContent = 'קראתי ומאשר/ת';

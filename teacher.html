@@ -96,13 +96,13 @@ h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,18
   <header class="head">
     <img class="emblem" src="tile.jpg" alt="">
     <h1>מנהרת הזמן למורים</h1>
-  <p class="lead">פותחים מרחב זמן פרטי ושולחים לתלמידים קישור. התלמידים מעלים אירועים, ואירוע מופיע אחרי שאתם מאשרים אותו כאן. אירוע שאישרתם מופיע במרחב הזמן שלכם וגם במנהרה הכללית.</p>
+  <p class="lead">פותחים מנהרה משלכם ושולחים לתלמידים קישור. התלמידים מעלים אירועים, ואירוע מופיע אחרי שאתם מאשרים אותו כאן. אירוע שאישרתם מופיע במנהרה שלכם וגם במנהרה הכללית.</p>
   </header>
 
   <p class="status" id="status" role="status" aria-live="polite"></p>
 
   <div class="gate" id="gateSign" hidden>
-    <button class="primary pulse big" id="openReg" type="button">פתיחת מרחב זמן</button>
+    <button class="primary pulse big" id="openReg" type="button">פתיחת מנהרה</button>
     <p class="already">כבר נרשמתם? <button class="linkish" type="button" id="showLogin">להתחברות</button></p>
   </div>
 
@@ -124,7 +124,7 @@ h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,18
   </form>
 
   <section class="box login" id="login" hidden>
-    <p id="loginMsg">כדי לפתוח מרחב זמן, התחברו עם חשבון גוגל.</p>
+    <p id="loginMsg">כדי לפתוח מנהרה, התחברו עם חשבון גוגל.</p>
     <div id="gbtn"></div>
     <p class="err" id="loginErr" role="alert" hidden></p>
   </section>
@@ -132,14 +132,14 @@ h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,18
   <section id="app" hidden>
     <div class="who"><span><span id="who"></span> · <button class="linkish" type="button" id="logout">התנתקות</button></span><a class="ghost" href="./">חזרה למנהרת הזמן</a></div>
     <form class="box create" id="create">
-      <h2>מרחב זמן חדש</h2>
-      <label for="cName">שם מרחב הזמן
+      <h2>מנהרה חדשה</h2>
+      <label for="cName">שם המנהרה
         <input type="text" id="cName" maxlength="40" required placeholder="למשל: ח'2 היסטוריה">
       </label>
       <label for="cTitle">כותרת (לא חובה)
         <input type="text" id="cTitle" maxlength="80" placeholder="למשל: מבית שני ועד ימינו">
       </label>
-      <button class="primary" type="submit" id="cBtn">פתיחת מרחב זמן</button>
+      <button class="primary" type="submit" id="cBtn">פתיחת מנהרה</button>
     </form>
 
     <div class="list" id="list"></div>
@@ -169,11 +169,11 @@ function post(body){
 function say(t, bad){ var s = $('status'); s.textContent = t || ''; s.classList.toggle('err', !!bad); }
 function errText(r){
   var e = r && r.error;
-  if (e === 'too_many') return 'אפשר לפתוח עד 3 מרחבי זמן. אפשר לשנות שם למרחב קיים ולהשתמש בו שוב.';
+  if (e === 'too_many') return 'אפשר לפתוח עד 3 מנהרות. אפשר לשנות שם למנהרה קיימת ולהשתמש בה שוב.';
   if (e === 'no_client_id') return 'ההתחברות עם גוגל עוד לא הוגדרה בסקריפט (GOOGLE_CLIENT_ID).';
   if (e === 'missing') return 'חסרים פרטים. מלאו את השדות שמסומנים כחובה.';
   if (e === 'not_registered') return 'צריך למלא קודם את הפרטים בטופס.';
-  if (e === 'unknown_action') return 'הסקריפט בגיליון עוד לא עודכן לגרסה עם מרחבי זמן.';
+  if (e === 'unknown_action') return 'הסקריפט בגיליון עוד לא עודכן לגרסה עם מנהרות למורים.';
   return 'משהו לא עבד. נסו שוב בעוד רגע.';
 }
 function classLink(id){ return location.origin + location.pathname.replace(/[^\/]*$/, '') + '?class=' + id; }
@@ -182,7 +182,7 @@ function signOut(msg){
   token = ''; try { sessionStorage.removeItem('ttTeacher'); } catch(e){}
   try { google.accounts.id.disableAutoSelect(); } catch(e){}
   $('app').hidden = true; $('reg').hidden = true;
-  $('login').hidden = true; if (msg) openLogin(); $('gateSign').hidden = !!msg; $('loginMsg').textContent = 'כדי לפתוח מרחב זמן, התחברו עם חשבון גוגל.';
+  $('login').hidden = true; if (msg) openLogin(); $('gateSign').hidden = !!msg; $('loginMsg').textContent = 'כדי לפתוח מנהרה, התחברו עם חשבון גוגל.';
   var le = $('loginErr'); le.textContent = msg || ''; le.hidden = !msg;
 }
 /* the details form comes first; they are kept here until the teacher signs in with Google */
@@ -204,7 +204,7 @@ function load(){
       return post(d).then(function(q){
         if (!q || !q.ok) throw q;
         pendingReg = null; try { sessionStorage.removeItem('ttRegPending'); } catch(e){}
-        showApp(); say('איזה כיף! ממשיכים. תנו שם למרחב הזמן שלכם.'); try { $('cName').focus(); } catch(e){}
+        showApp(); say('איזה כיף! ממשיכים. תנו שם למנהרה שלכם.'); try { $('cName').focus(); } catch(e){}
       });
     }
     // signed in but never filled the details: show the form now
@@ -217,7 +217,7 @@ function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.cla
 
 function render(){
   var list = $('list'); list.textContent = '';
-  if (!classes.length){ list.appendChild(el('p', 'empty', 'עוד אין מרחבי זמן. פתחו את הראשון למעלה.')); return; }
+  if (!classes.length){ list.appendChild(el('p', 'empty', 'עוד אין מנהרות. פתחו את הראשונה למעלה.')); return; }
   classes.forEach(function(c){ list.appendChild(card(c)); });
 }
 
@@ -231,7 +231,7 @@ function card(c){
   if (c.locked) info.appendChild(el('span', 'badge lock', 'ההעלאות נעולות'));
   box.appendChild(info);
 
-  var lr = el('div', 'linkRow'), inp = el('input'); inp.type = 'text'; inp.readOnly = true; inp.value = classLink(c.id); inp.setAttribute('aria-label', 'הקישור למרחב ' + c.name);
+  var lr = el('div', 'linkRow'), inp = el('input'); inp.type = 'text'; inp.readOnly = true; inp.value = classLink(c.id); inp.setAttribute('aria-label', 'הקישור למנהרה ' + c.name);
   var copy = el('button', 'primary', 'העתקת הקישור לתלמידים'); copy.type = 'button';
   copy.addEventListener('click', function(){
     var ok = function(){ say('הקישור של ' + c.name + ' הועתק. שלחו אותו לתלמידים.'); };
@@ -248,11 +248,11 @@ function card(c){
       .catch(function(r){ lockB.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
   });
   var editB = el('button', 'ghost', 'עריכת שם וכותרת'); editB.type = 'button';
-  var evB = el('button', 'ghost', 'האירועים במרחב'); evB.type = 'button'; evB.setAttribute('aria-expanded', 'false');
+  var evB = el('button', 'ghost', 'האירועים במנהרה'); evB.type = 'button'; evB.setAttribute('aria-expanded', 'false');
   actions.appendChild(evB); actions.appendChild(lockB); actions.appendChild(editB); box.appendChild(actions);
 
   var edit = el('form', 'edit'); edit.hidden = true;
-  var n = el('input'); n.type = 'text'; n.maxLength = 40; n.value = c.name; n.required = true; n.setAttribute('aria-label', 'שם מרחב הזמן');
+  var n = el('input'); n.type = 'text'; n.maxLength = 40; n.value = c.name; n.required = true; n.setAttribute('aria-label', 'שם המנהרה');
   var t = el('input'); t.type = 'text'; t.maxLength = 80; t.value = c.title; t.setAttribute('aria-label', 'כותרת');
   var save = el('button', 'primary', 'שמירה'); save.type = 'submit';
   edit.appendChild(n); edit.appendChild(t); edit.appendChild(save); box.appendChild(edit);
@@ -270,7 +270,7 @@ function card(c){
     post({ action: 't_events', cls: c.id }).then(function(r){
       if (!r || !r.ok) throw r;
       evBox.textContent = '';
-      if (!r.spaces.length){ evBox.appendChild(el('p', 'empty', 'עוד לא הועלו אירועים למרחב הזה.')); return; }
+      if (!r.spaces.length){ evBox.appendChild(el('p', 'empty', 'עוד לא הועלו אירועים למנהרה הזאת.')); return; }
       r.spaces.sort(function(a, b){ return (b.status === 'ממתין') - (a.status === 'ממתין'); });
       r.spaces.forEach(function(s){ evBox.appendChild(eventRow(c, s)); });
     }).catch(function(r){ evBox.textContent = ''; if (r && r.error !== 'bad_token') evBox.appendChild(el('p', 'empty err', errText(r))); });
@@ -288,7 +288,7 @@ function eventRow(c, s){
   if (s.desc) box.appendChild(el('p', '', s.desc));
   if (s.more) box.appendChild(el('p', '', 'מידע נוסף: ' + s.more));
   if (s.link && /^https:\/\/([a-z\-]{2,12}\.)?(m\.)?wikipedia\.org\/\S+$/i.test(s.link)){ var ln = el('a', '', 'הקישור לוויקיפדיה'); ln.href = s.link; ln.target = '_blank'; ln.rel = 'noopener noreferrer nofollow'; var lp = el('p'); lp.appendChild(ln); box.appendChild(lp); }
-  var st = s.status === 'מאושר' ? 'מופיע במרחב הזמן ובמנהרה הכללית' : s.status === 'נדחה' ? 'לא אושר' + (s.reason ? ': ' + s.reason : '') : 'מחכה לאישור שלכם';
+  var st = s.status === 'מאושר' ? 'מופיע במנהרה שלכם ובמנהרה הכללית' : s.status === 'נדחה' ? 'לא אושר' + (s.reason ? ': ' + s.reason : '') : 'מחכה לאישור שלכם';
   box.appendChild(el('p', 'st', 'הועלה על ידי ' + (s.creator || 'לא ידוע') + ' · ' + st));
   var acts = el('div', 'row');
   if (s.status === 'ממתין'){
@@ -296,7 +296,7 @@ function eventRow(c, s){
     ok.addEventListener('click', function(){
       ok.disabled = true;
       post({ action: 't_approve', cls: c.id, id: s.id }).then(function(r){ if (!r || !r.ok) throw r; s.status = 'מאושר'; c.waiting = Math.max(0, (c.waiting || 1) - 1);
-        row.replaceWith(eventRow(c, s)); say('האירוע אושר ויופיע במרחב הזמן ובמנהרה הכללית בעוד כמה שניות.'); })
+        row.replaceWith(eventRow(c, s)); say('האירוע אושר ויופיע במנהרה שלכם ובמנהרה הכללית בעוד כמה שניות.'); })
         .catch(function(r){ ok.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
     });
     acts.appendChild(ok);
@@ -306,7 +306,7 @@ function eventRow(c, s){
     if (!del.classList.contains('armed')){ del.classList.add('armed'); del.textContent = 'ללחוץ שוב כדי למחוק';
       setTimeout(function(){ del.classList.remove('armed'); del.textContent = 'מחיקה'; }, 4000); return; }
     del.disabled = true;
-    post({ action: 't_remove', cls: c.id, id: s.id }).then(function(r){ if (!r || !r.ok) throw r; row.remove(); c.count = Math.max(0, (c.count || 1) - 1); if (s.status === 'ממתין') c.waiting = Math.max(0, (c.waiting || 1) - 1); say('האירוע נמחק ממרחב הזמן.'); })
+    post({ action: 't_remove', cls: c.id, id: s.id }).then(function(r){ if (!r || !r.ok) throw r; row.remove(); c.count = Math.max(0, (c.count || 1) - 1); if (s.status === 'ממתין') c.waiting = Math.max(0, (c.waiting || 1) - 1); say('האירוע נמחק מהמנהרה.'); })
       .catch(function(r){ del.disabled = false; if (r && r.error !== 'bad_token') say(errText(r), true); });
   });
   acts.appendChild(del); box.appendChild(acts);
@@ -332,11 +332,11 @@ function pump(){
 
 $('create').addEventListener('submit', function(e){
   e.preventDefault();
-  var b = $('cBtn'); b.disabled = true; say('פותחים מרחב זמן...');
+  var b = $('cBtn'); b.disabled = true; say('פותחים מנהרה...');
   post({ action: 't_create', name: $('cName').value, title: $('cTitle').value }).then(function(r){
     if (!r || !r.ok) throw r;
     classes.unshift(r.cls); $('cName').value = ''; $('cTitle').value = ''; render();
-    say('מרחב הזמן ' + r.cls.name + ' נפתח. העתיקו את הקישור ושלחו לתלמידים.');
+    say('המנהרה ' + r.cls.name + ' נפתחה. העתיקו את הקישור ושלחו לתלמידים.');
   }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
 });
 $('openReg').addEventListener('click', function(){ $('gateSign').hidden = true; $('reg').hidden = false; try { $('rName').focus(); } catch(e){} });
@@ -354,7 +354,7 @@ $('reg').addEventListener('submit', function(e){
   var b = $('rBtn'); b.disabled = true; say('שומרים...');
   post(regData()).then(function(r){
     if (!r || !r.ok) throw r;
-    showApp(); say('איזה כיף! ממשיכים. תנו שם למרחב הזמן שלכם.'); try { $('cName').focus(); } catch(e){}
+    showApp(); say('איזה כיף! ממשיכים. תנו שם למנהרה שלכם.'); try { $('cName').focus(); } catch(e){}
   }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
 });
 $('logout').addEventListener('click', function(){ signOut(''); });
