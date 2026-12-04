@@ -111,11 +111,17 @@ input[type=search]{font-family:var(--body);font-size:16px;padding:10px 18px;bord
 .spaceMeta{margin:8px 0 0;font-family:var(--display);font-weight:700;font-size:clamp(14px,1.7vw,18px);color:var(--gold-hi);text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.8)}
 .spaceDesc{margin:6px auto 0;max-width:36em;font-size:clamp(14px,1.6vw,17px);line-height:1.45;color:var(--ink);text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.9);text-wrap:balance}
 .classTag{margin:2px 0 0;font-size:16px;font-weight:700;color:var(--gold-hi);text-shadow:0 1px 4px rgba(0,0,0,.9)}
-body.clean #spaceTop,body.clean #spaceBar,body.clean #tip{display:none!important}
-.showUI{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:12;width:48px;height:48px;border-radius:50%;border:1px solid rgba(232,185,74,.6);background:rgba(12,10,6,.55);color:var(--gold-hi);cursor:pointer;opacity:.6;display:grid;place-items:center;padding:0}
-.showUI:hover,.showUI:focus-visible{opacity:1}
-.showUI svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.showUI[hidden]{display:none}
+body.clean #spaceTop,body.clean #spaceBar,body.clean #tip,body.clean #hideUI{display:none!important}
+/* hide / show the buttons: a gold pill in the top left corner, in the same spot both ways */
+.cornerBtn{position:fixed;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 16px);z-index:12;display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 18px 8px 14px;border-radius:999px;border:2px solid rgba(232,185,74,.9);background:rgba(14,10,4,.82);color:var(--gold-hi);font-family:var(--body);font-weight:700;font-size:16px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.6)}
+.cornerBtn:hover{background:rgba(44,30,10,.92)}.cornerBtn:focus-visible{outline:2px solid var(--gold-hi);outline-offset:3px}
+.cornerBtn svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cornerBtn[hidden],#spaceBar[hidden] ~ #hideUI{display:none}
+.showUI{color:#3a2200;border-color:#b9821f;background:linear-gradient(180deg,#ffe3a1,#e8b94a 55%,#b9821f);animation:showGlow 1.6s ease-in-out 3}
+.showUI:hover{background:linear-gradient(180deg,#fff0c8,#f0c868 55%,#c99230)}
+@keyframes showGlow{0%,100%{box-shadow:0 6px 20px rgba(0,0,0,.6)}50%{box-shadow:0 0 0 6px rgba(255,227,161,.35),0 6px 24px rgba(0,0,0,.6)}}
+@media (prefers-reduced-motion:reduce){.showUI{animation:none}}
+@media (max-width:520px){.cornerBtn{width:52px;height:52px;padding:0;justify-content:center}.cornerBtn .lbl{display:none}.cornerBtn svg{width:26px;height:26px}#spaceTop{padding-left:80px;padding-right:80px}}
 .pendingBadge{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#3a2200;background:var(--gold-hi);border-radius:999px;padding:4px 12px}
 #copyPrompt,#toUpload{align-self:center;min-width:200px}
 #haveImage{align-self:center}
@@ -214,9 +220,9 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <button class="ghost" id="backTunnel" type="button">חזרה למנהרה</button>
   <button class="ghost" id="spin" type="button" aria-pressed="true">סיבוב אוטומטי</button>
   <button class="ghost" id="full" type="button">מסך מלא</button>
-  <button class="ghost" id="hideUI" type="button">הסתרת כפתורים</button>
   <button class="ghost warn" id="removeSpace" type="button" hidden>מחיקת האירוע שלי</button>
 </div>
+<button class="cornerBtn" id="hideUI" type="button" aria-label="הסתרת הכפתורים"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg><span class="lbl">הסתרת הכפתורים</span></button>
 <div class="tip" id="tip" hidden></div>
 <div class="card infoCard" id="infoCard" role="dialog" aria-labelledby="infoTitle" hidden>
   <button class="closeX" id="infoClose" type="button" aria-label="סגירה"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg></button>
@@ -227,7 +233,7 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <p class="infoBy" id="infoBy" hidden></p>
   <a id="infoLink" target="_blank" rel="noopener noreferrer nofollow" hidden>לקריאה בוויקיפדיה</a>
 </div>
-<button class="showUI" id="showUI" type="button" aria-label="הצגת הכפתורים" title="הצגת הכפתורים" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+<button class="cornerBtn showUI" id="showUI" type="button" aria-label="הצגת הכפתורים" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">הצגת הכפתורים</span></button>
 <div class="tileLabel" id="tileLabel" hidden></div>
 
 <div class="flash" id="flash"></div>
