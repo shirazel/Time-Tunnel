@@ -125,6 +125,7 @@ body.clean #spaceTop,body.clean #spaceBar,body.clean #tip,body.clean #hideUI{dis
 .pendingBadge{display:inline-block;margin-top:8px;font-size:14px;font-weight:700;color:#3a2200;background:var(--gold-hi);border-radius:999px;padding:4px 12px}
 #copyPrompt,#toUpload{align-self:center;min-width:200px}
 #haveImage{align-self:center}
+.uploadHint{margin:-6px 0 0;text-align:center;opacity:.75}
 .infoCard{position:fixed;z-index:25;max-height:calc(100% - 140px)}
 .infoCard p{margin:0;line-height:1.6;white-space:pre-line}
 .infoCard a{color:var(--gold-hi);font-weight:700;align-self:center}
@@ -311,7 +312,8 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
   <button class="gold" id="copyPrompt" type="button">העתקת הפרומפט</button>
   <p class="saveNote" id="pfStatus" role="status"></p>
   <textarea id="pfFallback" class="pfFallback" readonly hidden aria-label="הפרומפט להעתקה"></textarea>
-  <button class="gold" id="toUpload" type="button" hidden>יצרתם תמונה? ממשיכים להעלאה</button>
+  <button class="gold" id="toUpload" type="button" disabled>העלו תמונה</button>
+  <p class="small uploadHint" id="toUploadHint">הכפתור יידלק אחרי שתעתיקו את הפרומפט.</p>
   <button class="ghost" id="haveImage" type="button">כבר יש לכם תמונה? העלאת תמונה קיימת</button>
 </div>
 </div>
@@ -1118,14 +1120,30 @@ function bindUI(){
     var parts = PROMPT_TEMPLATE.split(/\[[^\]]*\]/);
     return parts[0] + place + parts[1] + (around || 'people, objects and buildings that fit the place and the period') + parts[2] + (mood || 'warm natural light') + (parts.slice(3).join(''));
   }
-  $('openPromptForm').addEventListener('click', function(){ $('note').hidden = true; $('promptCard').hidden = false; $('pfStatus').textContent = ''; $('pfFallback').hidden = true; $('toUpload').hidden = true; $('haveImage').hidden = fromLoader; setTimeout(function(){ try { $('pfPlace').focus(); } catch(e){} }, 60); });
+  $('openPromptForm').addEventListener('click', function(){ $('note').hidden = true; $('promptCard').hidden = false; $('pfStatus').textContent = ''; $('pfFallback').hidden = true; promptCopied = false; refreshUpload(); $('haveImage').hidden = fromLoader; setTimeout(function(){ try { $('pfPlace').focus(); } catch(e){} }, 60); });
   $('promptClose').addEventListener('click', function(){ $('promptCard').hidden = true; if (fromLoader){ fromLoader = false; $('loader').classList.remove('prompting'); $('panel').hidden = true; $('panel').style.zIndex = ''; } else closeNote(); });
   $('haveImage').addEventListener('click', showUploadForm);
   $('chooseHave').addEventListener('click', showUploadForm);
   $('chooseCreate').addEventListener('click', function(){ $('chooseCard').hidden = true; $('openPromptForm').click(); });
   $('chooseClose').addEventListener('click', closeNote);
+  // the upload button lights up once the prompt was copied (from the first page, also once the tunnel has loaded)
+  var promptCopied = false;
+  function refreshUpload(){
+    var ready = !fromLoader || !!roomScene, on = promptCopied && ready;
+    $('toUpload').disabled = !on;
+    $('toUploadHint').textContent = !promptCopied ? 'הכפתור יידלק אחרי שתעתיקו את הפרומפט.' : !ready ? 'המנהרה עוד נטענת, רגע...' : 'יצרתם תמונה? לחצו כדי להעלות אותה.';
+  }
+  window.ttRefreshUpload = refreshUpload;
   // what was written for the prompt fills the event's details; they can still be changed
   $('toUpload').addEventListener('click', function(){
+    if ($('toUpload').disabled) return;
+    if (fromLoader){
+      // straight from the first page into the observatory, with the upload form open
+      if (!roomScene) return;
+      fromLoader = false; $('loader').classList.remove('prompting'); $('panel').style.zIndex = '';
+      $('loaderGo').disabled = true; var l = $('loader'); l.style.opacity = 0; setTimeout(function(){ l.hidden = true; }, 1600);
+      $('top').style.opacity = 0; showGate();
+    }
     if ($('pfPlace').value.trim()) $('spaceTitle').value = $('pfPlace').value.trim().slice(0, 40);
     if ($('pfPeriod').value) $('spacePeriod').value = $('pfPeriod').value;
     if ($('pfYear').value.trim()) $('spaceYear').value = $('pfYear').value.trim().slice(0, 30);
@@ -1141,8 +1159,8 @@ function bindUI(){
     if (miss){ $('pfStatus').textContent = miss === 'pfPlace' ? 'כתבו איזה אירוע או מקום.' : miss === 'pfPeriod' ? 'בחרו תקופה.' : 'כתבו שנה או תקופה מדויקת.'; try { $(miss).focus(); } catch(e){} return; }
     if (hasBadWords($('pfPlace').value, $('pfYear').value, $('pfAround').value, $('pfMood').value)){ $('pfStatus').textContent = BAD_MSG; $('pfFallback').hidden = true; return; }
     var text = buildPrompt(), st = $('pfStatus');
-    var done = function(){ st.textContent = 'הפרומפט הועתק! הדביקו אותו ב-ChatGPT או ב-Gemini, ובחרו את יחס התמונה הרחב ביותר.' + (fromLoader ? '' : ' כשהתמונה מוכנה, שמרו אותה וחזרו לכאן.'); $('pfFallback').hidden = true; $('toUpload').hidden = fromLoader; };
-    var fallback = function(){ var fb = $('pfFallback'); fb.value = text; fb.hidden = false; fb.focus(); fb.select(); st.textContent = 'ההעתקה האוטומטית לא עבדה. הטקסט מסומן: לחצו Ctrl+C.'; $('toUpload').hidden = fromLoader; };
+    var done = function(){ st.textContent = 'הפרומפט הועתק! הדביקו אותו ב-ChatGPT או ב-Gemini, ובחרו את יחס התמונה הרחב ביותר.' + ' כשהתמונה מוכנה, שמרו אותה וחזרו לכאן.'; $('pfFallback').hidden = true; promptCopied = true; refreshUpload(); };
+    var fallback = function(){ var fb = $('pfFallback'); fb.value = text; fb.hidden = false; fb.focus(); fb.select(); st.textContent = 'ההעתקה האוטומטית לא עבדה. הטקסט מסומן: לחצו Ctrl+C.'; promptCopied = true; refreshUpload(); };
     try { navigator.clipboard.writeText(text).then(done, fallback); } catch(e){ fallback(); }
   });
 }
@@ -1262,7 +1280,7 @@ function start(){
     roomScene = new THREE.Scene(); roomScene.background = new THREE.Color('#060817'); roomMesh = panoMesh(toPanoCanvas(r[6], false)); roomScene.add(roomMesh);
     buildEntry(r[1]); buildGallery(); rebuildTiles();
     pitch = tPitch = .05; setFov(80); requestAnimationFrame(tick);
-    $('loaderText').textContent = 'מנהרת הזמן מוכנה'; var go = $('loaderGo'); go.hidden = false;
+    $('loaderText').textContent = 'מנהרת הזמן מוכנה'; var go = $('loaderGo'); go.hidden = false; if (window.ttRefreshUpload) window.ttRefreshUpload();
     go.addEventListener('click', function(){
       if (!$('promptCard').hidden) $('promptClose').click();
       startTicking(); go.disabled = true;
