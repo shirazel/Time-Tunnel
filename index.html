@@ -110,6 +110,8 @@ input[type=search]{font-family:var(--body);font-size:16px;padding:10px 18px;bord
 .filterCount{flex-basis:100%;margin:0;text-align:center;font-size:14px;color:var(--ink);text-shadow:0 1px 4px #000;pointer-events:none}
 .spaceMeta{margin:8px 0 0;font-family:var(--display);font-weight:700;font-size:clamp(14px,1.7vw,18px);color:var(--gold-hi);text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.8)}
 .spaceDesc{margin:6px auto 0;max-width:36em;font-size:clamp(14px,1.6vw,17px);line-height:1.45;color:var(--ink);text-shadow:0 1px 4px #000,0 0 10px rgba(0,0,0,.9);text-wrap:balance}
+.teacherLink{display:inline-block;margin:6px 0 0;pointer-events:auto;font-size:14px;font-weight:700;color:#3a2200;background:linear-gradient(180deg,#ffe3a1,#e8b94a);border:1px solid #b9821f;border-radius:999px;padding:4px 14px;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+.teacherLink:focus-visible{outline:2px solid #ffe3a1;outline-offset:3px}
 .classTag{margin:2px 0 0;font-size:16px;font-weight:700;color:var(--gold-hi);text-shadow:0 1px 4px rgba(0,0,0,.9)}
 body.clean #spaceTop,body.clean #spaceBar,body.clean #tip,body.clean #hideUI{display:none!important}
 /* hide / show the buttons: a gold pill in the top left corner, in the same spot both ways */
@@ -200,6 +202,7 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
 <div class="top" id="top">
   <h1>מנהרת הזמן</h1>
   <p class="classTag" id="classTag" hidden></p>
+  <a class="teacherLink" id="teacherLink" href="teacher.html" hidden>למורה: אישור האירועים</a>
   <p class="sub" id="topSub">גררו כדי להסתכל סביב. בקצה ההיכל מחכה לכם דלת הזהב.</p>
 </div>
 <div class="top" id="spaceTop" hidden><p class="spaceTitle" id="spaceName"></p><p class="spaceMeta" id="spaceMeta" hidden></p><button class="aboutBtn" id="aboutBtn" type="button" aria-controls="infoCard"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2"/><path d="M10 9v5M10 6.2v.1"/></svg>על האירוע</button><span class="pendingBadge" id="spacePending" hidden>בבדיקה. רק אתם רואים אותו כרגע.</span></div>
@@ -348,7 +351,7 @@ pre.prompt{direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-w
     </button>
     <a class="knock side2" id="loaderTeacher" href="teacher.html">
       <img src="knocker.png" alt="" width="242" height="300">
-      <span>מורים, צרו מנהרה משלכם</span>
+      <span>מורים: פתיחת מנהרה ואישורים</span>
     </a>
   </div>
   <p id="loaderText">חוזרים בזמן, כבר נכנסים...</p>
@@ -386,6 +389,8 @@ var canShare = !!SCRIPT_URL, sharedLoaded = false, listSig = '';
 var CLASS_ID = ''; try { CLASS_ID = (new URLSearchParams(location.search).get('class') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16); } catch(e){}
 var classLocked = false, classMissing = false;
 if (CLASS_ID){ var lt = document.getElementById('loaderTeacher'); if (lt) lt.hidden = true; } // students of a private space don't need the teachers' door
+/* the teacher who opened this tunnel (remembered in this browser by teacher.html) gets a way back to the approvals */
+if (CLASS_ID){ try { var mine = JSON.parse(localStorage.getItem('ttTeacherClasses') || '[]'); if (mine.indexOf(CLASS_ID) > -1) document.getElementById('teacherLink').hidden = false; } catch(e){} }
 function applyClass(c){
   classLocked = !!c.locked; var tag = $('classTag');
   tag.textContent = [c.name, c.title].filter(Boolean).join(': '); tag.hidden = !tag.textContent;
