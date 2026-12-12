@@ -87,6 +87,13 @@ h2,.cls h3{font-weight:800;color:var(--gold-hi);text-shadow:0 0 14px rgba(232,18
 .empty{color:var(--mute);margin:8px 0 0}
 .credit{text-align:center;font-size:12px;opacity:.8;margin-top:40px;line-height:1.8;font-weight:300;text-shadow:0 1px 3px #000}
 .credit a{color:var(--gold-hi)}
+.codeLogin{display:grid;gap:10px;justify-items:center;border-top:1px solid rgba(232,185,74,.3);padding-top:16px;width:100%}
+.codeLogin .row{margin:0;justify-content:center}
+.codeLogin input{width:190px;text-align:center;letter-spacing:3px;font-weight:700;direction:ltr}
+.codeBox{margin:0 0 18px;padding:16px 20px;line-height:1.6}
+.codeBox p{margin:0}
+.codeBox strong{font-size:22px;letter-spacing:3px;color:var(--gold-hi);direction:ltr;unicode-bidi:isolate}
+.codeBox .small{color:var(--mute);font-size:14px}
 details.more{margin-top:10px}
 details.more summary{cursor:pointer;color:var(--gold-hi);font-weight:700;padding:6px 2px;width:max-content}
 details.more .row{margin-top:8px}
@@ -135,11 +142,19 @@ details.more .row{margin-top:8px}
   <section class="box login" id="login" hidden>
     <p id="loginMsg">כדי לפתוח מנהרה, התחברו עם חשבון גוגל.</p>
     <div id="gbtn"></div>
+    <form class="codeLogin" id="codeForm">
+      <p>או כניסה עם קוד מורה</p>
+      <div class="row"><input type="text" id="codeIn" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="קוד מורה" placeholder="XXXX-XXXX"><button class="ghost" type="submit" id="codeBtn">כניסה</button></div>
+    </form>
     <p class="err" id="loginErr" role="alert" hidden></p>
   </section>
 
   <section id="app" hidden>
     <div class="who"><span><span id="who"></span> · <button class="linkish" type="button" id="logout">התנתקות</button></span><a class="ghost" href="./">חזרה למנהרת הזמן</a></div>
+    <div class="box codeBox" id="codeBox" hidden>
+      <p>קוד המורה שלכם: <strong id="codeShow"></strong> <button class="linkish" type="button" id="codeCopy">העתקה</button></p>
+      <p class="small">עם הקוד הזה נכנסים לאישורים מכל טלפון או מחשב, גם בלי גוגל: בעמוד הזה, "כניסה עם קוד מורה". שמרו אותו אצלכם ואל תתנו אותו לתלמידים.</p>
+    </div>
     <form class="box create" id="create">
       <h2>מנהרה חדשה</h2>
       <label for="cName">שם המנהרה
@@ -170,12 +185,16 @@ var $ = function(id){ return document.getElementById(id); };
 var token = '', classes = [], thumbs = {};
 try { token = localStorage.getItem('ttTeacher') || ''; } catch(e){}
 /* remembered in this browser so a teacher who left can come straight back to the approvals */
+var code = ''; try { code = localStorage.getItem('ttTeacherCode') || ''; } catch(e){}
 var wasTeacher = false; try { wasTeacher = localStorage.getItem('ttWasTeacher') === '1'; } catch(e){}
 
 function post(body){
-  body.token = token;
+  if (code) body.code = code; else body.token = token; // the teacher code never expires, so it is used first
   return fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) }).then(function(r){ if (!r.ok) throw r.status; return r.json(); })
-    .then(function(r){ if (r && r.error === 'bad_token'){ signOut('ההתחברות פגה. התחברו שוב.'); throw r; } return r; });
+    .then(function(r){
+      if (r && r.error === 'bad_token'){ signOut('ההתחברות פגה. התחברו שוב.'); throw r; }
+      if (r && r.error === 'bad_code'){ signOut('הקוד לא נכון. בדקו אותו ונסו שוב.'); r.error = 'bad_token'; throw r; }
+      return r; });
 }
 function say(t, bad){ var s = $('status'); s.textContent = t || ''; s.classList.toggle('err', !!bad); }
 function errText(r){
@@ -184,13 +203,15 @@ function errText(r){
   if (e === 'no_client_id') return 'ההתחברות עם גוגל עוד לא הוגדרה בסקריפט (GOOGLE_CLIENT_ID).';
   if (e === 'missing') return 'חסרים פרטים. מלאו את השדות שמסומנים כחובה.';
   if (e === 'not_registered') return 'צריך למלא קודם את הפרטים בטופס.';
+  if (e === 'busy') return 'היו יותר מדי ניסיונות. נסו שוב בעוד רבע שעה.';
   if (e === 'unknown_action') return 'הסקריפט בגיליון עוד לא עודכן לגרסה עם מנהרות למורים.';
   return 'משהו לא עבד. נסו שוב בעוד רגע.';
 }
 function classLink(id){ return location.origin + location.pathname.replace(/[^\/]*$/, '') + '?class=' + id; }
 
 function signOut(msg){
-  token = ''; try { localStorage.removeItem('ttTeacher'); } catch(e){}
+  token = ''; code = ''; try { localStorage.removeItem('ttTeacher'); localStorage.removeItem('ttTeacherCode'); } catch(e){}
+  $('codeBox').hidden = true;
   if (!msg){ wasTeacher = false; try { localStorage.removeItem('ttWasTeacher'); localStorage.removeItem('ttTeacherClasses'); } catch(e){} try { google.accounts.id.disableAutoSelect(); } catch(e){} }
   $('app').hidden = true; $('reg').hidden = true;
   $('login').hidden = true; if (msg) openLogin(); $('gateSign').hidden = !!msg; $('loginMsg').textContent = 'כדי לפתוח מנהרה, התחברו עם חשבון גוגל.';
@@ -210,6 +231,7 @@ function load(){
   return post({ action: 't_classes' }).then(function(r){
     if (!r || !r.ok) throw r;
     try { localStorage.setItem('ttTeacher', token); localStorage.setItem('ttWasTeacher', '1'); } catch(e){} wasTeacher = true;
+    showCode(r.code);
     $('who').textContent = 'מחוברים בתור ' + r.email;
     classes = r.classes || [];
     rememberClasses();
@@ -218,6 +240,7 @@ function load(){
       var d = pendingReg; d.action = 't_register';
       return post(d).then(function(q){
         if (!q || !q.ok) throw q;
+        showCode(q.code);
         pendingReg = null; try { sessionStorage.removeItem('ttRegPending'); } catch(e){}
         showApp(); say('איזה כיף! ממשיכים. תנו שם למנהרה שלכם.'); try { $('cName').focus(); } catch(e){}
       });
@@ -228,6 +251,13 @@ function load(){
   });
 }
 
+function pretty(c){ return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c; }
+function showCode(c){
+  c = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (c.length !== 8) return;
+  code = c; try { localStorage.setItem('ttTeacherCode', c); } catch(e){}
+  $('codeShow').textContent = pretty(c); $('codeBox').hidden = false;
+}
 function rememberClasses(){ try { localStorage.setItem('ttTeacherClasses', JSON.stringify(classes.map(function(c){ return c.id; }))); } catch(e){} }
 function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
 
@@ -373,10 +403,24 @@ $('reg').addEventListener('submit', function(e){
   var b = $('rBtn'); b.disabled = true; say('שומרים...');
   post(regData()).then(function(r){
     if (!r || !r.ok) throw r;
-    showApp(); say('איזה כיף! ממשיכים. תנו שם למנהרה שלכם.'); try { $('cName').focus(); } catch(e){}
+    showCode(r.code); showApp(); say('איזה כיף! ממשיכים. תנו שם למנהרה שלכם.'); try { $('cName').focus(); } catch(e){}
   }).catch(function(r){ if (r && r.error !== 'bad_token') say(errText(r), true); }).then(function(){ b.disabled = false; });
 });
 $('logout').addEventListener('click', function(){ signOut(''); });
+$('codeForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var c = $('codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  var le = $('loginErr');
+  if (c.length !== 8){ le.textContent = 'הקוד הוא 8 אותיות ומספרים, למשל AB3D-7KMP.'; le.hidden = false; return; }
+  token = ''; code = c; le.hidden = true; $('codeBtn').disabled = true;
+  load().then(function(){ try { localStorage.setItem('ttTeacherCode', c); } catch(e){} })
+    .catch(function(r){ if (r && r.error === 'bad_token') return; le.textContent = errText(r); le.hidden = false; say(''); })
+    .then(function(){ $('codeBtn').disabled = false; });
+});
+$('codeCopy').addEventListener('click', function(){
+  var t = $('codeShow').textContent, ok = function(){ say('הקוד הועתק.'); };
+  try { navigator.clipboard.writeText(t).then(ok, function(){ say('הקוד: ' + t); }); } catch(e){ say('הקוד: ' + t); }
+});
 
 function onCredential(resp){
   token = resp && resp.credential || ''; $('loginErr').hidden = true;
@@ -393,7 +437,7 @@ function initGoogle(){
 var gReady = false;
 function drawGBtn(){ if (!gReady || $('login').hidden) return; $('gbtn').textContent = ''; google.accounts.id.renderButton($('gbtn'), { theme: 'filled_black', size: 'large', shape: 'pill', text: 'signin_with', locale: 'he' }); }
 function openLogin(){ $('login').hidden = false; drawGBtn(); }
-if (token) load().catch(function(r){ if (!r || r.error !== 'bad_token') signOut(''); });
+if (token || code) load().catch(function(r){ if (!r || r.error !== 'bad_token') signOut(''); });
 else if (wasTeacher){ openLogin(); $('loginMsg').textContent = 'ברוכים השבים! התחברו עם גוגל כדי לראות את המנהרות ואת האירועים שמחכים לאישור.'; }
 else $('gateSign').hidden = false;
 initGoogle();
